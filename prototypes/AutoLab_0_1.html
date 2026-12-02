@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>AutoLab 0.1 — Simulador industrial</title>
+<style>
+:root{color-scheme:dark;--bg:#08111e;--panel:#111e2e;--panel2:#0c1725;--line:#26394f;--muted:#91a4ba;--text:#edf5ff;--blue:#48a5ff;--green:#32d583;--red:#ff6677;--amber:#f6c65b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#193453 0,transparent 55%),var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{height:auto;min-height:72px;padding:14px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0b1725eF;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#1685e8,#164b83);display:grid;place-items:center;font-weight:900;letter-spacing:-1px;box-shadow:0 6px 22px #1675cf44}.brand strong{display:block;font-size:16px;letter-spacing:1.5px}.brand small{color:var(--muted)}
+.status{border:1px solid var(--line);border-radius:30px;padding:7px 12px;color:var(--green);font-size:12px;white-space:nowrap}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px;box-shadow:0 0 10px currentColor}
+main{max-width:1400px;margin:auto;padding:20px;display:grid;gap:16px}.intro{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}.eyebrow{color:var(--blue);font-size:10px;font-weight:800;letter-spacing:2px}.intro h1{font-size:24px;margin:3px 0}.muted{color:var(--muted)}.layout{display:grid;grid-template-columns: minmax(260px, .82fr) minmax(340px,1.3fr) minmax(260px,.82fr);gap:16px;align-items:start}
+.card{background:linear-gradient(160deg,#142438,#0e1928);border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 12px 30px #0002;min-width:0}.card h2{font-size:14px;margin:0 0 13px;letter-spacing:.5px}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.tag{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:4px 8px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:1px solid #3b526e;border-radius:10px;padding:13px 10px;color:white;background:#20354c;font:800 13px system-ui;cursor:pointer;transition:.15s}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.35;cursor:not-allowed}.start{background:linear-gradient(135deg,#087b49,#145c43);border-color:#218d60}.stop{background:linear-gradient(135deg,#a52d40,#692536);border-color:#b74859}.reset{background:#1b4770;border-color:#3376ad}.emergency{grid-column:span 2;background:#521c27;border:2px solid #e34f61;color:#ffb7bf}.emergency.active{background:#d21f39;color:white;box-shadow:0 0 20px #e32e4c66}
+.lampgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.signal{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px;display:flex;justify-content:space-between;align-items:center;font-size:12px}.lamp{width:10px;height:10px;border-radius:50%;background:#405168}.lamp.on{background:var(--green);box-shadow:0 0 12px #32d583aa}.lamp.red.on{background:var(--red);box-shadow:0 0 12px #ff6677aa}
+.machinebox{min-height:330px;display:flex;flex-direction:column;justify-content:space-between}.scene{position:relative;min-height:255px;border-radius:12px;overflow:hidden;background:linear-gradient(#142a40,#0c1928 65%,#182638 65%,#101b2a);border:1px solid #2a4059}
+.scene:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 49.7%,#45617a22 50%,transparent 50.3%),linear-gradient(0deg,transparent 49.7%,#45617a22 50%,transparent 50.3%);background-size:42px 42px;opacity:.5}
+.floorline{position:absolute;bottom:25px;left:5%;right:5%;height:4px;background:repeating-linear-gradient(90deg,#d9ad39 0 25px,transparent 25px 42px);opacity:.7}
+.conveyor{position:absolute;left:8%;right:8%;bottom:63px;height:43px;background:linear-gradient(#70859a,#344b62 25%,#182b40 70%,#51677d);border:2px solid #8da1b3;border-radius:6px;box-shadow:0 8px 0 #07101b}
+.rollers{position:absolute;inset:5px 8px;display:flex;justify-content:space-between}.rollers i{width:7px;border-radius:4px;background:#a9bac8;box-shadow:inset 1px 0 #52687d}
+.motor{position:absolute;left:50%;bottom:116px;transform:translateX(-50%);width:92px;height:76px;display:grid;place-items:center;transition:.25s}
+.motorbody{width:76px;height:48px;border-radius:13px;background:linear-gradient(120deg,#526b83,#1d354d);border:3px solid #91a6b8;position:relative;box-shadow:0 0 0 5px #13263a}
+.motorbody:before{content:"";position:absolute;left:-15px;top:13px;width:15px;height:17px;background:#91a6b8;border-radius:4px 0 0 4px}.shaft{position:absolute;right:-20px;top:18px;width:22px;height:8px;background:#b9c6d0}
+.motor.running .motorbody{border-color:var(--green);box-shadow:0 0 22px #32d58366,0 0 0 5px #13263a}
+.motor.running .shaft{animation:spin .18s linear infinite}
+.fan{position:absolute;inset:7px;border:2px dashed #d1dce5;border-radius:50%;animation:spin 1s linear infinite;opacity:.0}.motor.running .fan{opacity:.8}
+@keyframes spin{to{transform:rotate(360deg)}}
+.product{position:absolute;bottom:110px;left:25%;width:35px;height:30px;background:linear-gradient(135deg,#d9a85d,#8c5c2d);border:2px solid #f1c47c;border-radius:3px;transition:left 2s linear}.motor.running .product{left:68%}
+.motorlabel{text-align:center;color:#a9bed3;font-size:11px;margin-top:8px}.state{display:flex;justify-content:space-between;align-items:center;margin-top:13px;padding:12px;border-radius:10px;background:#0a1522;border:1px solid var(--line)}.state strong{font-size:13px}.statevalue{font-weight:900;color:var(--red)}.statevalue.on{color:var(--green)}
+.io{display:grid;gap:7px}.ioitem{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:9px;background:#0b1725;border:1px solid var(--line);border-radius:8px;font-size:12px}.address{color:#7dbdff;font-weight:800;font-variant-numeric:tabular-nums}.value{font-weight:800;color:#71849a}.value.on{color:var(--green)}
+.ladder{margin-top:16px}.rung{background:#0b1725;border:1px solid var(--line);border-radius:9px;padding:12px;margin-bottom:8px;font-family:ui-monospace,monospace;font-size:12px;overflow:auto;white-space:nowrap}.rung .energized{color:var(--green);font-weight:bold}.rung .inactive{color:#71849a}.log{max-height:150px;overflow:auto;font-size:11px;color:#a9bed3}.log div{padding:5px 0;border-bottom:1px solid #26394f66}.log time{color:#6e91b5;margin-right:8px}
+footer{text-align:center;color:#6e8299;font-size:11px;padding:0 0 20px}
+@media(max-width:950px){.layout{grid-template-columns:1fr 1fr}.machinebox{grid-column:span 2;grid-row:1}.layout>.card:first-child{grid-column:1}.layout>.card:last-child{grid-column:2}}
+@media(max-width:620px){header{padding:12px}.brand strong{font-size:12px}.status{font-size:10px;padding:6px 8px}main{padding:12px}.intro h1{font-size:20px}.layout{grid-template-columns:1fr}.machinebox,.layout>.card:first-child,.layout>.card:last-child{grid-column:auto;grid-row:auto}.scene{min-height:240px}.controls .btn{padding:12px 6px;font-size:11px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">AL</div><div><strong>AUTOLAB</strong><small>Entorno propio de automatización · Versión 0.1</small></div></div>
+ <div class="status" id="connection"><span class="dot"></span>SIMULACIÓN LOCAL ACTIVA</div>
+</header>
+<main>
+ <div class="intro"><div><div class="eyebrow">LABORATORIO · CONTROL DIGITAL</div><h1>Práctica 01 — Arranque directo de motor</h1><div class="muted">Circuito de marcha, paro y autoenclavamiento</div></div><span class="tag">24 V DC · Lógica cableada</span></div>
+ <div class="layout">
+  <section class="card">
+   <div class="sectionhead"><h2>MANDO DE LA INSTALACIÓN</h2><span class="tag">PANEL</span></div>
+   <div class="controls">
+    <button class="btn start" id="start">▶ MARCHA</button>
+    <button class="btn stop" id="stop">■ PARO</button>
+    <button class="btn reset" id="reset">↻ RESET</button>
+    <button class="btn emergency" id="emergency">✚ PARO DE EMERGENCIA</button>
+   </div>
+   <div class="state"><span>Estado del motor</span><strong class="statevalue" id="motorState">PARADO</strong></div>
+   <div class="lampgrid">
+    <div class="signal"><span><i class="lamp" id="greenLamp"></i> Marcha</span><b id="greenText">OFF</b></div>
+    <div class="signal"><span><i class="lamp red on" id="redLamp"></i> Paro</span><b id="redText">ON</b></div>
+    <div class="signal"><span><i class="lamp" id="emLamp"></i> Emergencia</span><b id="emText">OK</b></div>
+    <div class="signal"><span><i class="lamp" id="holdLamp"></i> Enclavamiento</span><b id="holdText">OFF</b></div>
+   </div>
+   <div class="muted" style="font-size:11px;margin-top:12px">Prueba: pulsa MARCHA. El motor debe mantenerse activo al soltar el pulsador. Pulsa PARO para detenerlo.</div>
+  </section>
+  <section class="card machinebox">
+   <div class="sectionhead"><h2>VISTA DE MÁQUINA</h2><span class="tag">ANIMACIÓN</span></div>
+   <div class="scene">
+    <div class="floorline"></div>
+    <div class="conveyor"><div class="rollers"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="product" id="product"></div>
+    <div class="motor" id="motor"><div class="motorbody"><div class="fan"></div><div class="shaft"></div></div></div>
+   </div>
+   <div class="motorlabel">M1 · MOTOR ASÍNCRONO · CINTA TRANSPORTADORA</div>
+   <div class="state"><span>Salida Q0.0 — Contactor KM1</span><strong class="statevalue" id="outputState">0</strong></div>
+  </section>
+  <section class="card">
+   <div class="sectionhead"><h2>SEÑALES DE CONTROL</h2><span class="tag">I/O</span></div>
+   <div class="io">
+    <div class="ioitem"><span class="address">I0.0</span><span>Pulsador marcha</span><b class="value" id="iStart">0</b></div>
+    <div class="ioitem"><span class="address">I0.1</span><span>Pulsador paro (NC)</span><b class="value on" id="iStop">1</b></div>
+    <div class="ioitem"><span class="address">I0.2</span><span>Emergencia (NC)</span><b class="value on" id="iEmergency">1</b></div>
+    <div class="ioitem"><span class="address">M0.0</span><span>Memoria de marcha</span><b class="value" id="mRun">0</b></div>
+    <div class="ioitem"><span class="address">Q0.0</span><span>Contactor motor</span><b class="value" id="qMotor">0</b></div>
+   </div>
+   <div class="ladder">
+    <div class="sectionhead"><h2>LÓGICA DE MANDO</h2><span class="tag">RUNG 1</span></div>
+    <div class="rung" id="rung"><span class="inactive">—|/|— I0.1 —|/|— I0.2 —+—| |— I0.0 —+—( )— Q0.0</span><br><span class="inactive">　　　　　　　　　　　+—| |— M0.0 —+</span></div>
+    <div class="muted" style="font-size:11px">Paro y emergencia en serie. Marcha en paralelo con el contacto de memoria para mantener la orden.</div>
+   </div>
+  </section>
+ </div>
+ <section class="card"><div class="sectionhead"><h2>REGISTRO DE EVENTOS</h2><button class="btn" id="clearLog" style="padding:6px 10px;font-size:11px">Limpiar</button></div><div class="log" id="log"><div><time>INICIO</time> Simulador AutoLab 0.1 preparado. Motor parado.</div></div></section>
+ <footer>AutoLab 0.1 · Prototipo funcional local · No conecta con hardware real</footer>
+</main>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ let running=false, emergency=false, pressed=false;
+ const stamp=()=>new Date().toLocaleTimeString('es-ES');
+ function log(msg){const d=document.createElement('div');d.innerHTML='<time>'+stamp()+'</time>'+msg;$('log').prepend(d)}
+ function paint(){
+  $('motor').classList.toggle('running',running);
+  $('motorState').textContent=running?'EN MARCHA':'PARADO';
+  $('motorState').classList.toggle('on',running);
+  $('outputState').textContent=running?'1':'0';$('outputState').classList.toggle('on',running);
+  $('greenLamp').classList.toggle('on',running);$('greenText').textContent=running?'ON':'OFF';
+  $('redLamp').classList.toggle('on',!running);$('redText').textContent=running?'OFF':'ON';
+  $('emLamp').classList.toggle('on',emergency);$('emText').textContent=emergency?'ACTIVA':'OK';
+  $('holdLamp').classList.toggle('on',running);$('holdText').textContent=running?'ON':'OFF';
+  $('iStart').textContent=pressed?'1':'0';$('iStart').classList.toggle('on',pressed);
+  $('iStop').textContent='1';$('iEmergency').textContent=emergency?'0':'1';
+  $('iEmergency').classList.toggle('on',!emergency);
+  $('mRun').textContent=running?'1':'0';$('mRun').classList.toggle('on',running);
+  $('qMotor').textContent=running?'1':'0';$('qMotor').classList.toggle('on',running);
+  $('emergency').classList.toggle('active',emergency);
+  $('rung').innerHTML=running
+   ?'<span class="energized">—|/|— I0.1 —|/|— I0.2 —+—| |— I0.0 —+—( )— Q0.0</span><br><span class="energized">　　　　　　　　　　　+—| |— M0.0 —+</span>'
+   :'<span class="inactive">—|/|— I0.1 —|/|— I0.2 —+—| |— I0.0 —+—( )— Q0.0</span><br><span class="inactive">　　　　　　　　　　　+—| |— M0.0 —+</span>';
+  $('start').disabled=running||emergency;
+ }
+ function stop(reason){const was=running;running=false;pressed=false;paint();if(was)log(reason)}
+ $('start').addEventListener('click',()=>{if(emergency)return;pressed=true;running=true;paint();log('Marcha activada: KM1 energizado y memoria M0.0 enclavada.');setTimeout(()=>{pressed=false;paint()},180)});
+ $('stop').addEventListener('click',()=>stop('Pulsador de paro accionado: KM1 desenergizado.'));
+ $('reset').addEventListener('click',()=>{if(emergency){log('Reset bloqueado: primero libera el paro de emergencia.');return}stop('Reset ejecutado. Sistema en reposo.');});
+ $('emergency').addEventListener('click',()=>{emergency=!emergency;if(emergency){stop('¡PARO DE EMERGENCIA! Salida Q0.0 desconectada.')}else{paint();log('Paro de emergencia liberado. Pulsa RESET y después MARCHA.')}paint()});
+ $('clearLog').addEventListener('click',()=>{$('log').innerHTML=''});
+ paint();
+})();
+</script>
+</body>
+</html>
