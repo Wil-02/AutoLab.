@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081522"><title>AutoLab 0.7 · Línea de transporte</title>
+<style>
+:root{color-scheme:dark;--bg:#081522;--panel:#112334;--line:#29475d;--txt:#edf6ff;--muted:#91a9bd;--blue:#2196f3;--green:#20d875;--red:#f33e5e;--amber:#f6b94a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#17436a 0,transparent 55%),var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:#071321ed;border-bottom:1px solid var(--line);flex-wrap:wrap}.brand{font-size:23px;font-weight:900;letter-spacing:1px;color:#42a5ff}.brand small{display:block;color:#b8cbdc;font-size:10px;letter-spacing:2px}.chip{border:1px solid #42627c;background:#071522cc;border-radius:20px;padding:6px 11px;color:#c5d8e8;font-size:11px}
+main{max-width:1450px;margin:auto;padding:14px;display:grid;gap:12px}.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(290px,.8fr);gap:12px}.panel{background:linear-gradient(145deg,#132438,#0b1725);border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0;box-shadow:0 8px 22px #0003}.panel h2{font-size:14px;margin:0 0 12px}.scene{background:linear-gradient(#172e42,#0b1725);border:1px solid #36546a;border-radius:10px;overflow:hidden}.scene svg{width:100%;height:auto;display:block}.small{font-size:12px;fill:#dceaf5}.tiny{font-size:10px;fill:#a8bdce}.frame{stroke:#8296a7;stroke-width:7;stroke-linecap:round}.belt{fill:#344c5c;stroke:#8da2af;stroke-width:3}.roller{fill:#9eabb2;stroke:#263844;stroke-width:2}.boxitem{fill:#d4a36a;stroke:#f2d09e;stroke-width:2}.sensor{fill:#102c40;stroke:#32c5f4;stroke-width:3}.beam{stroke:#32c5f4;stroke-width:2;stroke-dasharray:4 4}.motor{fill:#263d4c;stroke:#b6c6ce;stroke-width:2}.motor.on{fill:#176b49;stroke:#55e49a}.lamp{fill:#536879}.lamp.on{fill:#20d875;filter:drop-shadow(0 0 5px #20d875)}.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn{border:1px solid #496171;background:#263a48;color:#edf6fa;padding:12px 9px;border-radius:9px;font-weight:800;cursor:pointer}.btn.start{background:#14583e;border-color:#26845d}.btn.stop{background:#702934;border-color:#a6444e}.btn.estop{grid-column:1/-1;background:#a51f2b;border:2px solid #ff7780;font-size:16px;padding:16px}.btn.reset{grid-column:1/-1;background:#56451c;border-color:#9d7a2c}.btn:disabled{opacity:.42;cursor:not-allowed}.status{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pill{padding:7px 10px;border-radius:8px;background:#203544;color:#b9cbd5;font-size:11px}.pill.good{color:var(--green)}.pill.bad{color:var(--red)}.readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.readout{background:#091725;border:1px solid #293f54;border-radius:9px;padding:10px}.readout b{display:block;font-size:19px}.readout small{color:var(--muted);font-size:11px}.ioRow{display:flex;justify-content:space-between;gap:8px;padding:9px 2px;border-bottom:1px solid #263e52;font-size:12px}.ioRow:last-child{border:0}.led{display:inline-block;width:9px;height:9px;border-radius:50%;background:#68798a;margin-right:7px}.led.on{background:var(--green);box-shadow:0 0 8px #20d875}.led.red{background:var(--red);box-shadow:0 0 8px #f33e5e}.log{height:100px;overflow:auto;background:#07121d;border-radius:8px;padding:9px;font:11px/1.6 ui-monospace,monospace;color:#b9cbd5}.log div{border-bottom:1px solid #1e303c}.note{font-size:11px;color:var(--muted);line-height:1.55}.doc{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions .btn{flex:1;min-width:150px}.foot{text-align:center;color:#718ba1;font-size:10px;padding:5px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}}@media(max-width:520px){main{padding:8px}.panel{padding:10px}.readouts{grid-template-columns:1fr 1fr}.doc{grid-template-columns:1fr}.brand{font-size:20px}}
+@media print{body{background:white;color:#111}.panel,.scene{background:white;color:#111;box-shadow:none;border:1px solid #777}.small,.tiny{fill:#111}.grid,.doc{display:block}.panel{margin-bottom:12px;break-inside:avoid}.toolbar,.actions,header .chip,.foot{display:none!important}.pill{background:#eee;color:#111}.note,.ioRow,.readout small{color:#333}.log{background:#eee;color:#111}.scene{max-height:430px}}
+</style></head>
+<body>
+<header><div class="brand">⚙ AutoLab <small>INDUSTRIAL AUTOMATION STUDIO</small></div><div class="chip">PROTOTIPO 0.7 · TR-02 · SIMULACIÓN LOCAL</div></header>
+<main>
+<div class="grid">
+<section class="panel"><h2>01 · Línea industrial de transporte en serie</h2>
+<div class="scene"><svg viewBox="0 0 900 440" role="img" aria-label="Dos cintas transportadoras en serie con motores, sensores y cuadros">
+<defs><linearGradient id="floor" x2="0" y2="1"><stop stop-color="#20394b"/><stop offset="1" stop-color="#0b1725"/></linearGradient><linearGradient id="steel" x2="0" y2="1"><stop stop-color="#c1cbd0"/><stop offset="1" stop-color="#596f7d"/></linearGradient></defs>
+<rect width="900" height="440" fill="url(#floor)"/><path d="M0 350H900" stroke="#718794" stroke-width="2" opacity=".3"/>
+<g opacity=".55" stroke="#7690a1" stroke-width="2"><path d="M40 70H860M40 110H860M80 40V330M180 40V330M280 40V330M380 40V330M480 40V330M580 40V330M680 40V330M780 40V330"/></g>
+<!-- cabinet -->
+<rect x="28" y="115" width="95" height="190" rx="5" fill="#9baeb8" stroke="#dce5e9" stroke-width="4"/><rect x="40" y="130" width="70" height="160" fill="#233b4b" stroke="#657d8a" stroke-width="2"/><text x="75" y="155" text-anchor="middle" class="tiny">CUADRO</text><circle cx="75" cy="180" r="7" class="lamp" id="cabLamp"/><text x="75" y="208" text-anchor="middle" class="tiny">PLC</text><rect x="52" y="222" width="46" height="44" rx="3" fill="#526b79"/><path d="M60 232H90M60 242H90M60 252H90" stroke="#c1d0d8" stroke-width="2"/>
+<!-- conveyor 1 -->
+<path class="frame" d="M155 225V342M425 225V342M155 330H425"/><rect x="145" y="195" width="290" height="58" rx="8" class="belt"/><g id="rollers1"></g><rect x="157" y="255" width="266" height="9" fill="url(#steel)"/><rect id="motor1" x="158" y="278" width="58" height="34" rx="7" class="motor"/><text x="187" y="300" text-anchor="middle" class="tiny">M1</text><text x="285" y="385" text-anchor="middle" class="small">TRANSPORTADOR 01 · KM1</text>
+<!-- sensor b1 -->
+<path d="M405 168V275" class="beam"/><rect x="394" y="160" width="22" height="13" rx="3" class="sensor"/><text x="405" y="145" text-anchor="middle" class="tiny">B1 · SALIDA</text>
+<!-- bridge -->
+<path d="M440 224H470" stroke="#32c5f4" stroke-width="4" stroke-dasharray="6 5"/><path d="M460 214L474 224L460 234" fill="none" stroke="#32c5f4" stroke-width="3"/>
+<!-- conveyor 2 -->
+<path class="frame" d="M480 225V342M820 225V342M480 330H820"/><rect x="470" y="195" width="360" height="58" rx="8" class="belt"/><g id="rollers2"></g><rect x="482" y="255" width="336" height="9" fill="url(#steel)"/><rect id="motor2" x="750" y="278" width="58" height="34" rx="7" class="motor"/><text x="779" y="300" text-anchor="middle" class="tiny">M2</text><text x="650" y="385" text-anchor="middle" class="small">TRANSPORTADOR 02 · KM2</text>
+<!-- sensor b2 -->
+<path d="M510 168V275" class="beam"/><rect x="499" y="160" width="22" height="13" rx="3" class="sensor"/><text x="510" y="145" text-anchor="middle" class="tiny">B2 · ENTRADA</text>
+<!-- photoelectric receiver -->
+<path d="M800 168V275" class="beam"/><rect x="789" y="160" width="22" height="13" rx="3" class="sensor"/><text x="800" y="145" text-anchor="middle" class="tiny">B3 · FINAL</text>
+<g id="items"></g>
+<text x="450" y="425" text-anchor="middle" class="tiny">VISTA DIDÁCTICA · FLUJO DE MATERIAL → · SENSORES FOTOELÉCTRICOS</text>
+</svg></div>
+<div class="status"><span class="pill" id="pill1">M1 · PARADO</span><span class="pill" id="pill2">M2 · PARADO</span><span class="pill" id="pillSafety">SEGURIDAD · OK</span><span class="pill" id="pillAuto">MODO · MANUAL</span></div>
+<div class="readouts"><div class="readout"><b id="pieces">0</b><small>Piezas entregadas</small></div><div class="readout"><b id="runtime">00:00</b><small>Tiempo simulado</small></div><div class="readout"><b id="queue">0</b><small>Piezas en línea</small></div></div>
+</section>
+<aside class="panel"><h2>02 · Pupitre de operador</h2><div class="toolbar">
+<button class="btn start" id="start2">▶ Marcha M2</button><button class="btn stop" id="stop2">■ Paro M2</button>
+<button class="btn start" id="start1">▶ Marcha M1</button><button class="btn stop" id="stop1">■ Paro M1</button>
+<button class="btn estop" id="estop">✖ PARADA DE EMERGENCIA</button><button class="btn reset" id="reset">↻ REARME / RESET</button>
+<button class="btn" id="auto">⚙ Activar secuencia automática</button><button class="btn" id="piece">＋ Introducir pieza</button>
+</div><p class="note">Interbloqueo de proceso: M1 no puede arrancar si M2 no está preparada. Si M2 se detiene, M1 se para para evitar acumulación. La emergencia enclava ambos accionamientos hasta rearme manual.</p>
+<h2 style="margin-top:18px">03 · Diagnóstico de entradas y salidas</h2>
+<div class="ioRow"><span><i class="led" id="lkm1"></i>I/Q · KM1 motor 1</span><b id="vkm1">OFF</b></div>
+<div class="ioRow"><span><i class="led" id="lkm2"></i>I/Q · KM2 motor 2</span><b id="vkm2">OFF</b></div>
+<div class="ioRow"><span><i class="led" id="lb1"></i>I0.3 · B1 salida cinta 1</span><b id="vb1">LIBRE</b></div>
+<div class="ioRow"><span><i class="led" id="lb2"></i>I0.4 · B2 entrada cinta 2</span><b id="vb2">LIBRE</b></div>
+<div class="ioRow"><span><i class="led" id="lb3"></i>I0.5 · B3 final de línea</span><b id="vb3">LIBRE</b></div>
+<div class="ioRow"><span><i class="led" id="le"></i>I0.2 · Cadena emergencia</span><b id="ve">CERRADA</b></div>
+<h2 style="margin-top:18px">04 · Eventos</h2><div class="log" id="log" aria-live="polite"></div>
+</aside></div>
+<section class="panel"><h2>05 · Documentación técnica descargable</h2><div class="doc">
+<div><div class="ioRow"><span>Potencia</span><b>QG → QF1/KM1 → M1 · QF2/KM2 → M2</b></div><div class="ioRow"><span>Control</span><b>24 V DC · PLC · Entradas / salidas digitales</b></div><div class="ioRow"><span>Entradas</span><b>I0.0 Marcha · I0.1 Paro · I0.2 Emergencia · I0.3 B1 · I0.4 B2 · I0.5 B3</b></div><div class="ioRow"><span>Salidas</span><b>Q0.0 KM1 · Q0.1 KM2 · Q0.2 Piloto marcha · Q0.3 Alarma</b></div></div>
+<div><div class="ioRow"><span>Secuencia normal</span><b>Arrancar M2 → confirmar preparado → arrancar M1</b></div><div class="ioRow"><span>Transferencia</span><b>B1 detecta pieza → B2 confirma entrada a cinta 2</b></div><div class="ioRow"><span>Paro de proceso</span><b>Parar M1 primero; M2 evacúa el material restante</b></div><div class="ioRow"><span>Emergencia</span><b>Enclavamiento simulado de KM1 y KM2 + rearme manual</b></div></div></div>
+<div class="actions" style="margin-top:12px"><button class="btn" id="pdf">⇩ Descargar / imprimir esquemas PDF</button><button class="btn" id="csv">⇩ Descargar lista de señales CSV</button></div>
+<p class="note">Los documentos generados son esquemas funcionales preliminares. No son planos eléctricos de fabricación: faltan datos reales de motores, intensidades, protecciones, secciones, cortocircuito, normativa y validación de seguridad. La parada de emergencia real debe resolverse mediante circuito de seguridad cableado y componentes certificados; esta simulación no controla maquinaria física.</p></section>
+<div class="foot">AutoLab 0.7 · Prototipo de simulación industrial · Ejecución local en navegador</div>
+</main>
+<script>
+(()=>{const $=id=>document.getElementById(id);let m1=false,m2=false,emergency=false,auto=false,pieces=0,seconds=0,items=[],last=Date.now();
+function log(s){let d=document.createElement('div');d.textContent=new Date().toLocaleTimeString()+' · '+s;$('log').prepend(d)}
+function lamp(id,on,red=false){$(id).className='led'+(on?' on':'')+(red?' red':'')}
+function render(){ $('motor1').setAttribute('class',m1?'motor on':'motor');$('motor2').setAttribute('class',m2?'motor on':'motor');
+$('pill1').textContent='M1 · '+(m1?'EN MARCHA':'PARADO');$('pill2').textContent='M2 · '+(m2?'EN MARCHA':'PARADO');$('pill1').className='pill '+(m1?'good':'');$('pill2').className='pill '+(m2?'good':'');
+$('pillSafety').textContent='SEGURIDAD · '+(emergency?'EMERGENCIA ACTIVA':'OK');$('pillSafety').className='pill '+(emergency?'bad':'good');$('pillAuto').textContent='MODO · '+(auto?'AUTOMÁTICO':'MANUAL');
+$('vkm1').textContent=m1?'ON':'OFF';$('vkm2').textContent=m2?'ON':'OFF';lamp('lkm1',m1);lamp('lkm2',m2);lamp('le',!emergency,emergency);$('ve').textContent=emergency?'ABIERTA':'CERRADA';
+let b1=items.some(x=>x.stage===1&&x.p>.88),b2=items.some(x=>x.stage===2&&x.p<.15),b3=items.some(x=>x.stage===2&&x.p>.9);
+$('vb1').textContent=b1?'OCUPADA':'LIBRE';$('vb2').textContent=b2?'OCUPADA':'LIBRE';$('vb3').textContent=b3?'OCUPADA':'LIBRE';lamp('lb1',b1);lamp('lb2',b2);lamp('lb3',b3);
+$('pieces').textContent=pieces;$('queue').textContent=items.length;$('runtime').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+$('start2').disabled=emergency||m2;$('start1').disabled=emergency||m1||!m2;$('stop1').disabled=!m1;$('stop2').disabled=!m2;$('reset').disabled=!emergency;
+$('auto').textContent=auto?'✓ Secuencia automática activa':'⚙ Activar secuencia automática';
+$('cabLamp').setAttribute('class',emergency?'lamp':'lamp on');
+}
+function stopAll(){m1=false;m2=false}
+$('start2').onclick=()=>{if(emergency)return;m2=true;log('KM2 cerrado · motor M2 en marcha');render()};
+$('start1').onclick=()=>{if(emergency||!m2){log('Enclavamiento: M2 debe estar en marcha antes de M1');return}m1=true;log('KM1 cerrado · motor M1 en marcha');render()};
+$('stop1').onclick=()=>{m1=false;log('Paro normal de M1');render()};
+$('stop2').onclick=()=>{m2=false;m1=false;log('Paro de M2 · M1 detenido por interbloqueo de proceso');render()};
+$('estop').onclick=()=>{emergency=true;stopAll();auto=false;log('EMERGENCIA · caída simulada de KM1 y KM2 · rearme manual requerido');render()};
+$('reset').onclick=()=>{if(!emergency)return;emergency=false;stopAll();log('Rearme realizado · motores siguen parados · verificar zona antes de arrancar');render()};
+$('auto').onclick=()=>{if(emergency)return;auto=!auto;if(auto){m2=true;log('Automático: M2 arranca primero; M1 se habilita tras confirmación')}else{log('Modo automático desactivado; motores mantienen estado')}render()};
+$('piece').onclick=()=>{if(!m1){log('Pieza rechazada: M1 parado');return}if(items.length>=5){log('Acumulación: línea llena, no se admite nueva pieza');return}items.push({stage:1,p:0});log('Pieza introducida en cinta 1');draw();render()};
+function rollers(id,start,end){for(let x=start;x<=end;x+=29){let e=document.createElementNS('http://www.w3.org/2000/svg','circle');e.setAttribute('cx',x);e.setAttribute('cy',224);e.setAttribute('r',9);e.setAttribute('class','roller');$(id).append(e)}}rollers('rollers1',160,420);rollers('rollers2',485,815);
+function draw(){let g=$('items');g.innerHTML='';items.forEach(p=>{let x=p.stage===1?160+p.p*245:485+p.p*300;let e=document.createElementNS('http://www.w3.org/2000/svg','g');let r=document.createElementNS('http://www.w3.org/2000/svg','rect');r.setAttribute('x',x);r.setAttribute('y',165);r.setAttribute('width',35);r.setAttribute('height',28);r.setAttribute('rx',3);r.setAttribute('class','boxitem');let seam=document.createElementNS('http://www.w3.org/2000/svg','path');seam.setAttribute('d','M'+(x+17)+' 165v28');seam.setAttribute('stroke','#8b6038');seam.setAttribute('stroke-width','2');e.append(r,seam);g.append(e)})}
+function tick(){if(!emergency){if(auto&&m2)m1=true;if(m1&&!m2)m1=false;items.forEach(p=>{if(p.stage===1&&m1){p.p+=.025;if(p.p>=1){p.stage=2;p.p=0;log('B1 detecta pieza · transferencia a transportador 2')}}else if(p.stage===2&&m2){p.p+=.018;if(p.p>=1){p.done=true;pieces++;log('B3 confirma salida · pieza entregada')}}});items=items.filter(p=>!p.done);if(m1||m2)seconds++}draw();render()}
+setInterval(tick,1000);log('AutoLab 0.7 inicializado · dos transportadores · motores parados');render();
+$('pdf').onclick=()=>{log('Abriendo impresión de documentación · elegir Guardar como PDF');window.print()};
+$('csv').onclick=()=>{let rows=[['Direccion','Señal','Descripción','Tipo'],['I0.0','Marcha general','Pulsador de marcha','DI'],['I0.1','Paro general','Pulsador de paro','DI'],['I0.2','Emergencia','Cadena de seguridad (simulada)','DI seguridad'],['I0.3','B1','Fotocélula salida transportador 1','DI'],['I0.4','B2','Fotocélula entrada transportador 2','DI'],['I0.5','B3','Fotocélula final de línea','DI'],['Q0.0','KM1','Contactor motor M1','DO'],['Q0.1','KM2','Contactor motor M2','DO'],['Q0.2','H1','Piloto de marcha','DO'],['Q0.3','H2','Piloto de alarma','DO']];let csv=rows.map(r=>r.map(v=>'"'+v.replace(/"/g,'""')+'"').join(';')).join('\r\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='AutoLab_07_lista_de_senales.csv';a.click();URL.revokeObjectURL(url);log('Lista de señales CSV descargada')};
+draw();
+})();
+</script></body></html>
