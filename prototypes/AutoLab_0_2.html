@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoLab 0.2</title>
+<style>
+:root{--bg:#0b1118;--panel:#131e29;--panel2:#0e1822;--line:#263747;--txt:#e8f0f7;--muted:#91a5b7;--green:#32d583;--red:#ff5d65;--blue:#55b6ff;--amber:#f5bd4f}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#09111a,#101d29);color:var(--txt);font:15px Arial,sans-serif}
+header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:#0b141e}
+h1{font-size:21px;margin:0;letter-spacing:1px}h1 span{color:var(--blue)}.version{color:var(--muted);font-size:12px}
+main{max-width:1250px;margin:auto;padding:18px;display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+.panel{background:rgba(19,30,41,.96);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 12px 30px #0003}
+.panel h2{font-size:15px;margin:0 0 14px;color:#c9d8e5;text-transform:uppercase;letter-spacing:.8px}
+.command{grid-column:1/-1;border-color:#28516a;background:linear-gradient(120deg,#132535,#10202c)}
+textarea{width:100%;min-height:76px;resize:vertical;background:#08121b;color:var(--txt);border:1px solid #34516a;border-radius:8px;padding:12px;font:15px Arial;outline:none}
+textarea:focus{border-color:var(--blue)}button{border:0;border-radius:7px;padding:10px 14px;font-weight:bold;cursor:pointer;background:#243849;color:var(--txt);margin:5px 5px 0 0}
+button.primary{background:#0878b9;color:white}button.green{background:#087d52}button.red{background:#a82d38}button:hover{filter:brightness(1.15)}
+.hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}.examples{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.examples button{font-size:12px;padding:7px 9px;margin:0}
+.status{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px;margin-top:12px}.dot{width:8px;height:8px;background:var(--green);border-radius:50%}
+.machine{min-height:260px;background:#09131d;border:1px solid #243b4d;border-radius:10px;position:relative;padding:16px;overflow:hidden}
+.machineTop{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.belt{height:15px;background:#33495a;border:2px solid #60798b;border-radius:5px;position:absolute;left:8%;right:8%;bottom:46px}
+.motor{position:absolute;bottom:67px;left:12%;width:70px;height:52px;border:3px solid #6c8497;border-radius:9px;background:linear-gradient(90deg,#203b4d,#35566b)}
+.motor:after{content:"";position:absolute;right:-18px;top:17px;width:18px;height:12px;background:#8ba3b5}
+.motor.running{box-shadow:0 0 20px #32d58388;border-color:var(--green)}
+.component{position:absolute;bottom:65px;width:54px;height:60px;border:2px solid var(--blue);border-radius:6px;background:#15334a;display:flex;align-items:center;justify-content:center;font-size:11px;text-align:center;padding:3px}
+.component.cylinder{height:90px;bottom:61px;border-color:var(--amber);background:#3a301b}
+.component.sensor{height:28px;width:42px;bottom:120px;border-color:#bd91ff;background:#2c2140}
+.component.extraMotor{border-color:var(--green)}
+.io{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.io div{background:#0b151f;border:1px solid var(--line);border-radius:7px;padding:10px;font-size:12px;color:var(--muted)}.io b{display:block;color:var(--txt);font-size:16px;margin-top:4px}
+.log{height:180px;overflow:auto;background:#08121b;border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.7 monospace;color:#b9c9d7}.log .ok{color:var(--green)}.log .warn{color:var(--amber)}
+.parts{display:flex;flex-wrap:wrap;gap:8px}.part{padding:8px 10px;background:#0b151f;border:1px solid var(--line);border-radius:7px;font-size:12px}
+.controls button{min-width:85px}.footer{grid-column:1/-1;color:#71889b;font-size:11px;text-align:center;padding:4px}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:10px}.command,.footer{grid-column:1}.io{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>AUTO<span>LAB</span> <small style="font-size:12px;color:#91a5b7">INDUSTRIAL STUDIO</small></h1><div class="version">PROTOTIPO 0.2 · INTÉRPRETE LOCAL</div></header>
+<main>
+<section class="panel command">
+<h2>01 / Instrucciones del proyecto</h2>
+<textarea id="instruction" placeholder="Escribe una orden. Ejemplo: Añade dos motores y tres cilindros neumáticos"></textarea>
+<div><button class="primary" id="execute">▶ EJECUTAR INSTRUCCIÓN</button><button id="clear">BORRAR</button></div>
+<div class="examples">
+<button data-cmd="Añade un motor">+ Motor</button>
+<button data-cmd="Añade dos cilindros neumáticos">+ 2 cilindros</button>
+<button data-cmd="Añade tres sensores inductivos">+ 3 sensores</button>
+<button data-cmd="Crea una secuencia automática">Secuencia automática</button>
+<button data-cmd="Genera el esquema de entradas y salidas">Ver entradas/salidas</button>
+</div>
+<div class="hint">Prueba órdenes sencillas en español. Esta versión reconoce un conjunto inicial de instrucciones y modifica el escenario. Todavía no es una IA abierta ni genera un programa PLC completo.</div>
+<div class="status"><span class="dot"></span> Intérprete local activo · sin conexión a servicios externos</div>
+</section>
+<section class="panel">
+<h2>02 / Simulación de máquina</h2>
+<div class="machine" id="machine"><div class="machineTop"><span>ESCENARIO 3D · VISTA 2D PROVISIONAL</span><span id="machineState">PARADA</span></div>
+<div class="motor" id="mainMotor"></div><div class="belt"></div>
+<div style="position:absolute;bottom:18px;left:8%;font-size:11px;color:#91a5b7">MOTOR PRINCIPAL</div>
+</div>
+<div class="controls"><button class="green" id="start">MARCHA</button><button class="red" id="stop">PARO</button><button id="emergency">EMERGENCIA</button><button id="reset">RESET</button></div>
+</section>
+<section class="panel">
+<h2>03 / Elementos del proyecto</h2>
+<div class="parts" id="parts"><div class="part">Motor principal ×1</div></div>
+</section>
+<section class="panel">
+<h2>04 / Señales y lógica</h2>
+<div class="io" id="io">
+<div>Entrada I0.0<b id="iStart">0 · PARO</b></div><div>Entrada I0.1<b id="iStop">1 · OK</b></div><div>Entrada I0.2<b id="iEmergency">0 · OK</b></div><div>Marca M0.0<b id="mRun">0 · OFF</b></div><div>Salida Q0.0<b id="qMotor">0 · OFF</b></div><div>Estado<b id="seqState">Manual</b></div>
+</div>
+</section>
+<section class="panel" style="grid-column:1/-1">
+<h2>05 / Registro de actividad</h2><div class="log" id="log"><div class="ok">[AutoLab] Sistema iniciado. Esperando instrucciones.</div></div>
+</section>
+<div class="footer">AutoLab 0.2 · Prototipo de desarrollo propio · Las señales son simuladas, no conectan con un PLC físico.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let counts={motor:1,cylinder:0,sensor:0},running=false,emergency=false,sequence=false;
+function log(msg,type=''){const d=document.createElement('div');d.className=type;d.textContent='['+new Date().toLocaleTimeString()+'] '+msg;$('log').prepend(d)}
+function render(){
+ const parts=$('parts');parts.innerHTML='';
+ const names=[['Motor principal',1],['Motores adicionales',counts.motor-1],['Cilindros neumáticos',counts.cylinder],['Sensores inductivos',counts.sensor]];
+ names.forEach(([n,v])=>{if(v>0){let e=document.createElement('div');e.className='part';e.textContent=n+' ×'+v;parts.append(e)}});
+ document.querySelectorAll('.component').forEach(e=>e.remove());
+ let x=34;
+ for(let i=1;i<counts.motor;i++){let e=document.createElement('div');e.className='component extraMotor';e.style.left=(x)+'%';e.textContent='MOTOR '+(i+1);$('machine').append(e);x+=14}
+ for(let i=0;i<counts.cylinder;i++){let e=document.createElement('div');e.className='component cylinder';e.style.left=(Math.min(70,12+i*13))+'%';e.textContent='CIL. '+(i+1);$('machine').append(e)}
+ for(let i=0;i<counts.sensor;i++){let e=document.createElement('div');e.className='component sensor';e.style.left=(Math.min(78,12+i*12))+'%';e.textContent='S'+(i+1);$('machine').append(e)}
+ $('mainMotor').classList.toggle('running',running);$('machineState').textContent=emergency?'EMERGENCIA':running?'EN MARCHA':'PARADA';
+ $('iStart').textContent=running?'1 · MARCHA':'0 · PARO';$('iEmergency').textContent=emergency?'1 · ACTIVA':'0 · OK';
+ $('mRun').textContent=running?'1 · ON':'0 · OFF';$('qMotor').textContent=running?'1 · ON':'0 · OFF';$('seqState').textContent=sequence?'Automática':'Manual';
+}
+function add(type,n){counts[type]=Math.min(12,counts[type]+n);render();log('Añadidos '+n+' '+({motor:'motor(es)',cylinder:'cilindro(s)',sensor:'sensor(es)'}[type])+'.','ok')}
+function interpret(raw){
+ const s=raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,' ');
+ const num=(s.match(/\b(\d+)\b/)||[])[1];const n=Math.max(1,Math.min(12,Number(num||1)));
+ let matched=false;
+ if(/motor(es)?|variador/.test(s)&&/(añad|agreg|crea|pon|incorpora|necesit)/.test(s)){add('motor',n);matched=true}
+ if(/cilindro|cilindros|neumatic/.test(s)&&/(añad|agreg|crea|pon|incorpora|necesit)/.test(s)){add('cylinder',n);matched=true}
+ if(/sensor|inductivo/.test(s)&&/(añad|agreg|crea|pon|incorpora|necesit)/.test(s)){add('sensor',n);matched=true}
+ if(/secuencia|automatic/.test(s)){sequence=true;running=false;render();log('Secuencia automática creada como estructura inicial. Falta definir condiciones y tiempos.','ok');matched=true}
+ if(/entrada|salida|esquema|i\/o|e\/s/.test(s)){log('Asignación actual: I0.0 Marcha, I0.1 Paro/OK, I0.2 Emergencia; Q0.0 Motor principal. Los nuevos elementos aún necesitan asignación de E/S.','ok');matched=true}
+ if(/borra|elimina|quita/.test(s)){log('La eliminación por texto aún no está implementada.','warn');matched=true}
+ if(!matched)log('No he reconocido esa orden. Prueba: «Añade dos motores», «Crea tres cilindros» o «Añade sensores inductivos».','warn')
+}
+$('execute').onclick=()=>{let v=$('instruction').value.trim();if(!v)return log('Escribe una instrucción antes de ejecutar.','warn');log('Orden recibida: '+v);interpret(v);$('instruction').value=''};
+$('instruction').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('execute').click()}});
+document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>{$('instruction').value=b.dataset.cmd;$('execute').click()});
+$('clear').onclick=()=>$('instruction').value='';
+$('start').onclick=()=>{if(emergency)return log('No se puede arrancar: emergencia activa.','warn');running=true;render();log('Marcha activada.','ok')};
+$('stop').onclick=()=>{running=false;render();log('Parada normal.')};
+$('emergency').onclick=()=>{emergency=true;running=false;render();log('PARADA DE EMERGENCIA activada.','warn')};
+$('reset').onclick=()=>{emergency=false;running=false;sequence=false;render();log('Reset realizado.')};
+render();
+</script>
+</body></html>
