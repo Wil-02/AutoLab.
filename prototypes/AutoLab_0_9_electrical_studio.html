@@ -11,6 +11,21 @@
 <section id="plans" class="section active"><div class="panel"><div class="row" style="justify-content:space-between"><div><h2>DOCUMENTACIÓN ELÉCTRICA · TR-02</h2><div class="muted">Generación automática y edición manual sobre la misma documentación.</div></div><div class="toolbar no-print"><button class="btn" id="svgOut">⇩ SVG</button><button class="btn primary" id="pdfOut">⇩ Guardar PDF</button></div></div><div class="sheet" id="drawing"></div><div class="legend"><span><i class="dot"></i>Potencia</span><span>— Mando / señales</span><span>PE · Protección</span><span>IEC-style · borrador didáctico</span></div></div><div class="panel"><h2>ÍNDICE DE PLANOS PROPUESTO</h2><div class="row"><span class="muted">01 Portada e índice</span><span class="muted">02 Alimentación y protección</span><span class="muted">03 Potencia M1/M2</span><span class="muted">04 Mando 24 V DC</span><span class="muted">05 PLC entradas/salidas</span><span class="muted">06 Bornes</span><span class="muted">07 Lista de materiales</span></div><p class="note">La versión 0.9 inicial dibuja una hoja funcional integrada. La separación completa en hojas, referencias cruzadas y numeración automática de hilos será la siguiente ampliación.</p></div></section>
 <section id="manual" class="section"><div class="layout"><div class="panel"><div class="row" style="justify-content:space-between"><div><h2>EDITOR GRÁFICO · MODO MANUAL</h2><p class="muted">Selecciona un elemento, cambia sus datos o arrástralo dentro del plano. Puedes añadir símbolos y conexiones.</p></div><div class="toolbar no-print"><button class="btn" id="saveProject">Guardar</button><button class="btn" id="loadProject">Recuperar</button><button class="btn" id="exportProject">Exportar proyecto</button><button class="btn good" id="manualDone">Ver plano actualizado</button></div></div><div class="sheet" id="manualDrawing"></div></div><aside class="panel"><h2>INSERTAR SÍMBOLO</h2><div class="palette no-print"><button class="btn" data-add="breaker">QF · Protección</button><button class="btn" data-add="contactor">KM · Contactor</button><button class="btn" data-add="drive">U · Variador</button><button class="btn" data-add="motor">M · Motor</button><button class="btn" data-add="contact">S · Contacto</button><button class="btn" data-add="coil">K · Bobina</button><button class="btn" data-add="sensor">B · Sensor</button><button class="btn" data-add="plc">A · PLC</button></div><h2 style="margin-top:14px">ELEMENTOS DEL PLANO</h2><div class="component-list" id="componentList"></div><h2 style="margin-top:14px">PROPIEDADES</h2><div class="props"><div class="field"><label>Referencia</label><input id="p-ref"></div><div class="field"><label>Descripción</label><input id="p-name"></div><div class="field"><label>Posición X</label><input id="p-x" type="number"></div><div class="field"><label>Posición Y</label><input id="p-y" type="number"></div></div><div class="toolbar no-print" style="margin-top:8px"><button class="btn" id="saveProp">Aplicar</button><button class="btn warn" id="deletePart">Eliminar</button><button class="btn" id="connectPart">Conectar anterior</button></div><p class="note">En móvil: mantén pulsado un símbolo y arrástralo. Usa Guardar para conservar el plano en este navegador o Exportar proyecto para llevarte un archivo JSON.</p><p class="note">Las conexiones son gráficas preliminares. Aún no existe comprobación eléctrica de continuidad ni cálculo de protecciones.</p></aside></div></section>
 <section id="ladder" class="section"><div class="layout"><div class="panel"><h2>GENERADOR AUTOMÁTICO DESDE LADDER</h2><p class="muted">Programa gráficamente como en un PLC: añade contactos NA, contactos NC y bobinas, y construye redes Ladder. El texto se genera automáticamente para documentar las E/S.</p>
+<div class="panel" id="motorLab" style="margin:12px 0;background:#0b1c2a">
+<h2>PRÁCTICA FUNCIONAL · PARO / MARCHA M1</h2>
+<p class="muted">Esta red sí ejecuta la lógica de auto-mantenimiento. La salida Q0.0 se envía al simulador 3D de abajo.</p>
+<div class="row no-print" style="margin:10px 0">
+<button class="btn good" id="plcStart">▶ Mantener MARCHA</button>
+<button class="btn warn" id="plcStop">■ PARO</button>
+<button class="btn" id="plcThermal">Térmico: OK</button>
+<button class="btn" id="plcReset">Rearmar</button>
+</div>
+<div class="row" style="gap:8px;margin:8px 0">
+<span class="chip" id="plcStartState">I0.0 Marcha: 0</span><span class="chip" id="plcStopState">I0.1 Paro OK: 1</span><span class="chip" id="plcThermalState">I0.2 Térmico OK: 1</span><span class="chip" id="plcOutputState">Q0.0 Motor: 0</span>
+</div>
+<div id="motorLadderDiagram" class="ladder-board-wrap"></div>
+<p class="note">Lógica: Paro OK AND Térmico OK AND (Marcha OR realimentación Q0.0). La seta de emergencia real debe usar circuito de seguridad independiente y certificado.</p>
+</div>
 <div class="ladder-tools toolbar no-print">
 <button class="btn primary" data-ladder-add="NO">＋ Contacto NA</button><button class="btn" data-ladder-add="NC">＋ Contacto NC</button><button class="btn" data-ladder-add="COIL">＋ Bobina</button><button class="btn" id="ladderNewRung">＋ Nueva red</button><button class="btn" id="ladderDelete">Eliminar seleccionado</button>
 </div>
@@ -24,11 +39,40 @@ NETWORK 3
 I0.3 FC1 transferencia -- Q0.1 KM2 activo -- Q0.0 Parar M1
 NETWORK 4
 I0.5 FC3 salida -- I0.2 Seguridad OK -- contador piezas</textarea></details><div class="toolbar"><button class="btn primary" id="generate">⚙ Generar / actualizar esquema</button><button class="btn" id="loadExample">Cargar ejemplo TR-02</button></div></div><aside class="panel"><h2>QUÉ SE GENERA</h2><p>• Alimentación y protección general</p><p>• Dos accionamientos de motor</p><p>• Cadena de mando y señales</p><p>• Referencias de entradas y salidas PLC</p><p>• Lista inicial de componentes</p><p class="note">El texto Ladder se interpreta como documentación genérica. No compila ni valida código para Siemens, Rockwell u otra plataforma.</p></aside></div></section>
-<section id="sim" class="section"><div class="panel"><h2>SIMULADOR 3D · AUTO LAB 0.8</h2><p class="muted">La simulación original se mantiene intacta y se abre aquí como módulo independiente.</p><iframe class="frame" src="AutoLab_0_8_studio.html" title="AutoLab 0.8 simulador 3D"></iframe><p><a href="AutoLab_0_8_studio.html" target="_blank" rel="noopener" style="color:#66bdff">Abrir AutoLab 0.8 en una pestaña nueva</a></p></div></section>
+<section id="sim" class="section"><div class="panel"><h2>SIMULADOR 3D · AUTO LAB 0.8</h2><p class="muted">La simulación original se mantiene intacta y se abre aquí como módulo independiente.</p><iframe id="simFrame" class="frame" src="AutoLab_0_8_studio.html" title="AutoLab 0.8 simulador 3D"></iframe><p><a href="AutoLab_0_8_studio.html" target="_blank" rel="noopener" style="color:#66bdff">Abrir AutoLab 0.8 en una pestaña nueva</a></p></div></section>
 </main>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
+
+// Motor de ejecución inicial: práctica real de auto-mantenimiento para Q0.0.
+const plcIO={start:false,stopOk:true,thermalOk:true,motor:false};
+function drawMotorRung(){
+ const host=$('motorLadderDiagram');if(!host)return;
+ host.innerHTML='<svg viewBox="0 0 920 190" role="img" aria-label="Red Ladder de paro y marcha"><rect width="920" height="190" fill="#f8fafc"/><g stroke="#243746" stroke-width="4" fill="none"><path d="M42 20V168M878 20V168"/><path d="M42 94H115M215 94H285M385 94H470M470 94H560M680 94H878"/><path d="M115 76V112M215 76V112M285 76V112M385 76V112"/></g><g stroke="#243746" stroke-width="3" fill="none"><path d="M115 76H215M115 112H215M285 76H385M285 112H385"/></g><g fill="#17364b" font-family="Arial" font-size="15" text-anchor="middle"><text x="165" y="52">I0.1 · PARO OK</text><text x="335" y="52">I0.2 · TÉRMICO OK</text><text x="535" y="52">MARCHA / Q0.0</text><text x="770" y="52">Q0.0 · KM1</text><text x="165" y="137">NC lógico*</text><text x="335" y="137">NA</text><text x="520" y="137">Rama en paralelo</text></g><g stroke="#1687bf" stroke-width="5" fill="none"><path d="M42 94H878" opacity="'+(plcIO.stopOk&&plcIO.thermalOk?'1':'.2')+'"/></g><g stroke="'+(plcIO.motor?'#16a36a':'#647789')+'" stroke-width="4" fill="none"><path d="M735 72Q770 94 735 116M805 72Q770 94 805 116"/></g><g fill="#17364b" font-family="Arial" font-size="12"><text x="460" y="178" text-anchor="middle">* Entrada de paro representada como permiso OK; al pulsar PARO pasa a 0 y cae Q0.0</text></g></svg>';
+ $('plcStartState').textContent='I0.0 Marcha: '+(plcIO.start?'1':'0');
+ $('plcStopState').textContent='I0.1 Paro OK: '+(plcIO.stopOk?'1':'0');
+ $('plcThermalState').textContent='I0.2 Térmico OK: '+(plcIO.thermalOk?'1':'0');
+ $('plcOutputState').textContent='Q0.0 Motor: '+(plcIO.motor?'1':'0');
+ $('plcOutputState').style.borderColor=plcIO.motor?'#20c987':'#42627c';
+ $('plcThermal').textContent='Térmico: '+(plcIO.thermalOk?'OK':'DISPARADO');
+ $('plcThermal').classList.toggle('warn',!plcIO.thermalOk);
+}
+function publishPlcOutputs(){
+ plcIO.motor=!!(plcIO.stopOk&&plcIO.thermalOk&&(plcIO.start||plcIO.motor));
+ const frame=$('simFrame');
+ if(frame?.contentWindow)frame.contentWindow.postMessage({autolab:'ladder-output',m1:plcIO.motor,m2:false},location.origin);
+ drawMotorRung();
+}
+function setPlcStart(v){plcIO.start=!!v;publishPlcOutputs();}
+$('plcStart').addEventListener('pointerdown',e=>{e.preventDefault();setPlcStart(true);});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('plcStart').addEventListener(ev,()=>setPlcStart(false)));
+$('plcStop').onclick=()=>{plcIO.stopOk=false;plcIO.motor=false;plcIO.start=false;publishPlcOutputs();};
+$('plcThermal').onclick=()=>{plcIO.thermalOk=!plcIO.thermalOk;if(!plcIO.thermalOk)plcIO.motor=false;publishPlcOutputs();};
+$('plcReset').onclick=()=>{plcIO.start=false;plcIO.stopOk=true;plcIO.thermalOk=true;plcIO.motor=false;publishPlcOutputs();};
+drawMotorRung();
+$('simFrame').addEventListener('load',publishPlcOutputs);
+
 
 const example=$('ladderInput').value;
 let ladderRungs=[
