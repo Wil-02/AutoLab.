@@ -28,6 +28,14 @@ const $=id=>document.getElementById(id);let m1=false,m2=false,emergency=false,au
 ];
 function log(s){let d=document.createElement('div');d.textContent=new Date().toLocaleTimeString('es-ES')+' · '+s;$('log').prepend(d)}
 function setState(){let state=emergency?'EMERGENCIA ACTIVA':(m1||m2)?'MÁQUINA EN MARCHA':'SISTEMA PARADO';$('machineState').textContent='● '+state;$('mode').textContent=auto?'MODO AUTOMÁTICO':'MODO MANUAL';$('sM1').textContent=m1?'EN MARCHA':'PARADO';$('sM2').textContent=m2?'EN MARCHA':'PARADO';$('safety').textContent=emergency?'BLOQUEADA':'OK';$('safety').style.color=emergency?'#f33e5e':'#20d875';$('pieces').textContent=processed;$('queue').textContent=items.length;$('runtime').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');$('auto').textContent='⚙ Automático: '+(auto?'ON':'OFF');$('m1').classList.toggle('start',m1);$('m2').classList.toggle('start',m2)}
+// Entrada de órdenes desde el editor Ladder de AutoLab 0.9 (misma página/origen).
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||!e.data||e.data.autolab!=='ladder-output')return;
+ if(emergency){stopAll();setState();return}
+ m1=!!e.data.m1;m2=!!e.data.m2;
+ log('PLC Ladder externo · Q0.0 M1 '+(m1?'ACTIVA':'PARADA')+' · Q0.1 M2 '+(m2?'ACTIVA':'PARADA'));
+ setState();
+});
 function stopAll(){m1=false;m2=false}
 $('start').onclick=()=>{if(emergency){log('Marcha bloqueada: emergencia activa');return}if(auto){m2=true;m1=true}else{m1=true;m2=true}log('Marcha general · M1 y M2 habilitados');setState()};
 $('stop').onclick=()=>{stopAll();log('Parada normal solicitada');setState()};
