@@ -107,6 +107,8 @@ function syncLadderDrawing(){
  });
 }
 function renderLadder(){
+ syncLadderDrawing();
+ render();
  const host=$('ladderBoard');if(!host)return;
  host.innerHTML=ladderRungs.map((r,ri)=>'<div class="ladder-rung"><span class="ladder-rung-label">Red '+(ri+1)+'</span><div class="ladder-rail"></div>'+r.items.map(x=>{
  const active=ladderSelected.rung===r.id&&ladderSelected.item===x.id;
