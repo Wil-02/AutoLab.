@@ -96,13 +96,13 @@ function syncLadderDrawing(){
    const id=ladderNextId+1000+ri*100+ii;
    const exists=parts.some(p=>p.ref===x.tag&&p.source==='ladder');
    if(exists)return;
-   parts.push({id,type:x.type==='NC'||x.type==='NO'?'contact':'sensor',ref:x.tag,name:x.label+' · '+(x.type==='NC'?'NC': 'NA'),x:100+ii*175,y:yBase+ri*8,source:'ladder'});
+   parts.push({id,type:x.type==='NC'||x.type==='NO'?'contact':'sensor',ref:x.tag,name:x.label+' · '+(x.type==='NC'?'NC': 'NA'),x:100+ii*175,y:yBase+ri*30,source:'ladder'});
   });
   outputs.forEach((x,oi)=>{
    const id=ladderNextId+1000+ri*100+50+oi;
    parts.push({id,type:'coil',ref:x.tag,name:x.label+' · bobina',x:820+oi*110,y:yBase+ri*8,source:'ladder'});
   });
-  const rowParts=parts.filter(p=>p.source==='ladder'&&p.y===yBase+ri*8).sort((a,b)=>a.x-b.x);
+  const rowParts=parts.filter(p=>p.source==='ladder'&&p.y===yBase+ri*30).sort((a,b)=>a.x-b.x);
   for(let i=1;i<rowParts.length;i++)wires.push([rowParts[i-1].id,rowParts[i].id]);
  });
 }
