@@ -2,13 +2,49 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="0; url=prototypes/AutoLab_1_1.html">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#25303d">
 <title>AutoLab · Industrial Automation Studio</title>
+<style>
+:root{--bg:#e8ebef;--card:#fff;--ink:#1d2733;--muted:#5d6b7a;--line:#b6bec8;--bar:#25303d;--blue:#0a6fc2;--on:#12a64a}
+@media (prefers-color-scheme:dark){:root{--bg:#161c24;--card:#212a35;--ink:#e6edf3;--muted:#9aa7b5;--line:#3a4654;--bar:#0f141a;--blue:#5ac8f5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+header{background:var(--bar);color:#fff;padding:22px 16px}
+header h1{margin:0;font-size:24px}header h1 b{color:#5ac8f5}
+header p{margin:4px 0 0;opacity:.8}
+main{max-width:640px;margin:0 auto;padding:16px}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 12px;color:inherit;text-decoration:none}
+.card:hover,.card:focus-visible{border-color:var(--blue);outline:none}
+.card.main{border:2px solid var(--on)}
+.card h2{margin:0 0 4px;font-size:18px}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--on);border-radius:10px;padding:1px 9px;margin-left:6px;vertical-align:middle}
+h3{margin:22px 0 8px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+footer{max-width:640px;margin:0 auto;padding:8px 16px 28px;color:var(--muted);font-size:13px}
+</style>
 </head>
 <body>
-<p>Abriendo AutoLab 1.1…</p>
-<p><a href="prototypes/AutoLab_1_1.html">Abrir AutoLab 1.1</a></p>
-<p><a href="prototypes/AutoLab_1_0.html">Abrir AutoLab 1.0</a></p>
+<header>
+ <h1><b>AutoLab</b> · Industrial Automation Studio</h1>
+ <p>Estudio de PLC en el navegador: ladder, esquemas y exportación de código.</p>
+</header>
+<main>
+ <a class="card main" href="prototypes/AutoLab_1_5.html">
+  <h2>Abrir AutoLab 1.5 <span class="tag">Última</span></h2>
+  <p>Ladder con edición libre, carpeta de proyectos, esquemas dibujados a mano y exportación de código a Siemens, CODESYS, Rockwell, Omron, Arduino, ESP8266 y ESP32.</p>
+ </a>
+
+ <h3>Versiones anteriores</h3>
+ <a class="card" href="prototypes/AutoLab_1_1.html">
+  <h2>AutoLab 1.1</h2>
+  <p>Mi instalación: aparatos y direcciones automáticas, esquemas generados.</p>
+ </a>
+ <a class="card" href="prototypes/AutoLab_1_0.html">
+  <h2>AutoLab 1.0</h2>
+  <p>Estación TR-02 de ejemplo con planta 3D.</p>
+ </a>
+</main>
+<footer>AutoLab es un borrador didáctico. Prueba siempre el código exportado en tu entorno antes de usarlo en una máquina real.</footer>
 </body>
 </html>
