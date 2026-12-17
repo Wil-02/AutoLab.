@@ -72,9 +72,9 @@ svg .box{fill:#fff;stroke:#222;stroke-width:1.4}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:3px 6px;text-align:left}th{background:var(--panel2)}
 td input{width:100%;border:0}td.v{font-weight:700;width:60px}td.v.on{background:#c9f3d8}
 .pad{padding:10px}
-#sheetbar{display:flex;gap:5px;flex-wrap:wrap;padding:8px;position:sticky;top:0;left:0;background:#fff;border-bottom:1px solid var(--line)}
-#sheet{padding:10px;background:#8d96a1;min-height:100%}
-#sheet svg{display:block;width:100%;min-width:760px;max-width:max(760px,calc((100vh - 290px)*1.436));margin:auto;height:auto;background:#fff;box-shadow:0 2px 10px #0005}
+#sheetbar{display:flex;gap:4px;flex-wrap:nowrap;align-items:center;padding:5px 6px;position:sticky;top:0;left:0;z-index:4;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}#sheetbar button,#sheetbar select{flex:none;padding:6px 9px;min-height:34px}#sheetbar #sheetSel{flex:1 1 150px;min-width:120px;max-width:340px}#sheetbar #schemMenu{width:46px}body.full #title,body.full #toolbar,body.full #tabs,body.full aside,body.full #info,body.full #schemmode{display:none!important}
+#sheet{padding:4px;background:#8d96a1;min-height:100%;touch-action:pan-x pan-y}
+#sheet svg{display:block;width:calc(min(100%,(100vh - 70px)*1.436)*var(--z,1));min-width:0;max-width:none;margin:auto;height:auto;background:#fff;box-shadow:0 2px 10px #0005}
 #sheet svg text{fill:#111;font:11px "Segoe UI",system-ui,sans-serif}
 #sheet svg .s{stroke:#111;stroke-width:1.4;fill:none}#sheet svg .f{stroke:#111;stroke-width:1;fill:none}
 #sheet svg .live{stroke:#e03a00;stroke-width:2.6}
@@ -129,7 +129,7 @@ svg .hit{touch-action:pan-x pan-y}
 #libNew .row button{flex:1;min-width:130px;padding:10px 12px}
 #libNew input{width:100%;padding:8px}
 /* ===== 1.4 · editor de esquemas libres ===== */
-#schemmode{display:flex;gap:6px;padding:6px 8px;background:var(--panel2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
+#schemmode{display:flex;gap:6px;padding:4px 6px;font-size:13px;background:var(--panel2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
 #schemmode button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
 #v-draw{display:none}
 #v-schem.draw #v-draw{display:block}
@@ -186,7 +186,7 @@ svg .hit{touch-action:pan-x pan-y}
 #vzHelp ul{margin:4px 0;padding-left:18px}#vzHelp p{margin:4px 0}
 @media print{html,body{overflow:visible;height:auto}#title,#toolbar,aside,#tabs,#inspector,#info,#sheetbar{display:none!important}#main{display:block}#sheet{background:#fff;padding:0}#sheet svg{box-shadow:none;min-width:0}}
 #ownpanel{display:none;flex:1;overflow:auto;padding:10px;background:var(--panel)}
-#v-plant.own #ownpanel{display:block}#v-plant.own #scene,#v-plant.own #opanel{display:none}
+#v-plant.own #ownpanel{display:block;flex:0 1 auto;max-height:44%}#v-plant.own #scene{flex:1 1 56%;min-height:220px}#v-plant.own #opanel{display:none}
 #ownpanel h4{margin:6px 0}#ownpanel .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 #ownpanel button{min-width:110px;padding:9px;touch-action:none;user-select:none;white-space:normal}
 #ownpanel button.on{background:var(--orange);border-color:#b86d00}
@@ -292,6 +292,9 @@ const PLC={run:false,mem:{},tm:{},edge:{},flow:{},
  reset(){this.mem={};this.tm={};this.edge={};this.flow={};}
 };
 let P=null; /* proyecto activo */
+/* un pulsador/seta/térmico NC físico vale 1 en reposo: su contacto «NA» del programa se dibuja como NC (cerrado en reposo), como en un esquema real */
+function ncDev(op){const t=findTag(op);if(!t)return false;if(own()){const d=P.devices.find(d=>d.addr===t.addr);return !!(d&&DEV[d.type]&&DEV[d.type].nc);}return ['%I0.1','%I0.2','%I1.0'].includes(t.addr);}
+const dispT=n=>(n.type==='no'||n.type==='nc')&&ncDev(n.op)?(n.type==='no'?'nc':'no'):n.type;
 function findTag(op){if(!op)return null;const k=op.trim().toLowerCase();return P.tags.find(t=>t.name.toLowerCase()===k||t.addr.toLowerCase()===k||t.addr.toLowerCase()==='%'+k)||null;}
 const boxes=()=>{const r=[];const walk=s=>s.forEach(n=>{if(n.type==='par')n.branches.forEach(walk);else if(n.pv!==undefined)r.push(n);});P.nets.forEach(n=>walk(n.series));return r;};
 function read(op){
@@ -412,7 +415,7 @@ function drawSeries(i,list,x,y,width,pin,out){
    }else{
     out.push(line(x,y,cx-9,y,f.in),line(cx+9,y,x+CW,y,f.out));
     const pass=n.type==='nc'?!f.val:f.val;
-    out.push(`<path class="${cls(pass)}" d="M${cx-9} ${y-12}V${y+12}M${cx+9} ${y-12}V${y+12}${n.type==='nc'?`M${cx-14} ${y+11}L${cx+14} ${y-11}`:''}"/>`);
+    out.push(`<path class="${cls(pass)}" d="M${cx-9} ${y-12}V${y+12}M${cx+9} ${y-12}V${y+12}${dispT(n)==='nc'?`M${cx-14} ${y+11}L${cx+14} ${y-11}`:''}"/>`);
     if(n.type==='p')out.push(`<text class="tag" x="${cx}" y="${y+4}">P</text>`);
     out.push(opText(n.op,cx,y-19),hit(i,n.id,x+5,y-36,CW-10,56));
    }
@@ -489,11 +492,11 @@ function renderInspector(){
  else if(n.pv!==undefined){
   h=`<b>${esc(n.name)}</b><label>${n.type==='ctu'?'PV':'PT (ms)'}<input id="iPv" type="number" min="0" value="${+n.pv}" style="width:90px"></label>`;
   if(n.type==='ctu')h+=`<label>Reset<select id="iR">${opts(n.r)}</select></label>`;
- }else h=`<label>Tipo<select id="iType">${types.map(t=>`<option value="${t[0]}"${t[0]===n.type?' selected':''}>${t[1]}</option>`).join('')}</select></label><label>Operando<select id="iOp">${opts(n.op)}</select></label>`;
+ }else h=(!l.isOut&&ncDev(n.op)?`<small style="flex-basis:100%;color:#a15c00">«${esc(n.op)}» es NC físico: aquí se dibuja como NC (cerrado en reposo); se activa al pulsarlo.</small>`:'')+`<label>Tipo<select id="iType">${types.map(t=>`<option value="${t[0]}"${t[0]===dispT(n)?' selected':''}>${t[1]}</option>`).join('')}</select></label><label>Operando<select id="iOp">${opts(n.op)}</select></label>`;
  if(!l.isOut)h+=`<button id="iBr">⑂ Rama paralela</button><button id="iExt" title="Seleccionar también el siguiente">Ampliar selección →</button>`;
  box.innerHTML=h+'<button id="iDel">🗑 Eliminar</button>';
  const set=(id,fn)=>{const e=$(id);if(e)e.onchange=()=>{snapshot();fn(e.value);changed();};};
- set('#iType',v=>n.type=v);set('#iOp',v=>n.op=v);set('#iR',v=>n.r=v);set('#iPv',v=>n.pv=Math.max(0,+v||0));
+ set('#iType',v=>{n.type=(v==='no'||v==='nc')&&ncDev(n.op)?(v==='no'?'nc':'no'):v;});set('#iOp',v=>n.op=v);set('#iR',v=>n.r=v);set('#iPv',v=>n.pv=Math.max(0,+v||0));
  $('#iDel').onclick=removeSel;
  if($('#iBr'))$('#iBr').onclick=branch;
  if($('#iExt'))$('#iExt').onclick=()=>{if(l.index+sel.count<l.list.length){sel.count++;renderLadder();}};
@@ -808,15 +811,64 @@ function scene(){
  for(const b of SIM.boxes){const h=b.tall?.82:.48;B(b.x,.93+h/2+b.y,b.z,LEN,h,.72,b.tall?[.25,.13,.045]:[.5,.31,.13],{kind:3,rough:.85,r:.025});}
  return L;
 }
+/* escena 3D de «Mi instalación»: pupitre con las entradas y mesa con las salidas */
+function sceneOwn(){
+ const L=[],tags=[];
+ const B=(x,y,z,w,h,d,col,o={})=>L.push({key:`b${w},${h},${d}`,make:()=>boxMesh(w,h,d,o.r??.03),p:[x,y,z],col,...o});
+ const Cy=(x,y,z,r,len,axis,col,o={})=>L.push({key:`c${r},${len},${axis}`,make:()=>cylMesh(r,len,axis),p:[x,y,z],col,...o});
+ const steel=[.56,.58,.6],alu={metal:.9,rough:.38},dark=[.025,.028,.032],yellow=[.9,.52,.01],blue=[.015,.14,.42],red=[.7,.01,.01],green=[.02,.55,.1];
+ const I=devs('I'),Q=devs('Q'),n=Math.max(I.length,Q.length,3),W=Math.max(9,n*1.6+1.6);
+ B(0,-.1,0,60,.2,60,[.17,.18,.19],{kind:1,rough:.6,r:.001,noshadow:1});
+ B(0,.4,0,W,.1,5.2,[.5,.37,.24],{rough:.7});
+ for(const sx of[-1,1])for(const sz of[-1,1])B(sx*(W/2-.2),.17,sz*2.3,.14,.34,.14,steel,alu);
+ B(0,.46,1.45,W-.3,.04,1.5,[.22,.24,.27],{rough:.5});
+ const ph=Math.floor(performance.now()/110)%2;
+ /* PLC al fondo */
+ B(0,1.35,-2.3,Math.min(W-1,3.2),1.1,.4,[.2,.22,.25],{rough:.45,metal:.2});
+ B(-Math.min(W-1,3.2)/2+.3,1.75,-2.08,.14,.1,.03,PLC.run?[.05,1,.25]:[.1,.1,.1],{emit:PLC.run?1:0});
+ tags.push(['PLC',[0,2,-2.3],PLC.run]);
+ const step=cnt=>Math.min(1.7,(W-1.2)/Math.max(1,cnt));
+ I.forEach((d,i)=>{
+  const df=DEV[d.type],x=(i-(I.length-1)/2)*step(I.length),z=1.5,on=devOn(d),nc=!!df.nc;
+  if(df.draw==='sensor'){B(x,.85,z,.07,.7,.07,steel,alu);B(x,1.25,z,.22,.22,.18,yellow,{rough:.35});B(x,1.25,z+.1,.07,.07,.03,on?[.1,1,.2]:[1,.5,0],{emit:.8});}
+  else if(df.act==='mush'||d.type==='estop'){Cy(x,.55,z,.22,.08,'y',yellow);Cy(x,on?.62:.7,z,.16,.12,'y',red,{rough:.3});}
+  else if(df.act==='push'){B(x,.56,z,.36,.12,.36,dark);Cy(x,on?.62:.7,z,.12,.1,'y',nc?red:green,{rough:.3});}
+  else if(df.draw==='nc'){B(x,.63,z,.46,.28,.32,[.62,.62,.65],{rough:.4});B(x,.78,z+.17,.1,.07,.03,on?[1,.4,0]:[.1,.1,.1],{emit:on?1:0});}
+  else{B(x,.58,z,.34,.16,.3,steel,alu);B(x+(on?.09:-.09),.74,z,.07,.3,.07,[.85,.85,.88],{rough:.3});}
+  tags.push([d.ref||d.type,[x,1.05,z],on]);
+ });
+ Q.forEach((d,i)=>{
+  const x=(Q.length>1?(i-(Q.length-1)/2)*step(Q.length):0),z=-.7,on=outOn(d),t=d.type;
+  if(t==='motor'){
+   B(x,.52,z,.9,.1,.5,dark);Cy(x,.88,z,.3,.8,'x',blue,{rough:.35,metal:.3});Cy(x-.45,.88,z,.2,.12,'x',dark);Cy(x+.45,.88,z,.2,.06,'x',steel,alu);
+   if(on&&ph)Cy(x+.5,.88,z,.28,.03,'x',[.55,.6,.65],{metal:.5,rough:.5});
+   else{B(x+.5,.88,z,.04,.07,.56,[.8,.82,.85],{metal:.8});B(x+.5,.88,z,.04,.56,.07,[.8,.82,.85],{metal:.8});}
+   B(x,1.26,z,.1,.05,.1,on?[.05,1,.25]:[.1,.1,.1],{emit:on?1:0});
+  }else if(DEV[t].draw==='valve'){
+   B(x,.82,z,.5,.3,.3,steel,alu);Cy(x-.45,.82,z,.09,.5,'x',steel,alu);Cy(x+.45,.82,z,.09,.5,'x',steel,alu);
+   B(x,1.12,z,.26,.32,.26,on?[.1,.6,1]:[.08,.08,.18],{emit:on?.7:0});
+  }else if(DEV[t].draw==='lamp'){
+   const c={lampg:[.03,1,.15],lampr:[1,.03,.02],lampy:[1,.6,0],horn:[1,.6,0]}[t]||[.2,.6,1];
+   Cy(x,.58,z,.2,.12,'y',dark);Cy(x,.76,z,.16,.24,'y',on?c:c.map(v=>v*.12),{emit:on?1:0,rough:.15});
+  }else{
+   B(x,.78,z,.5,.5,.4,[.7,.7,.72],{rough:.4});B(x,.9,z+.21,.12,.12,.03,on?[.05,1,.25]:[.1,.1,.1],{emit:on?1:0});
+  }
+  tags.push([d.ref||d.type,[x,1.45,z],on]);
+ });
+ GLR.otags=tags;
+ return L;
+}
 function render(){
  if(!GLR.ok||!GLR.cv.clientWidth)return;
+ if(own()){if(GLR.ownP!==P){GLR.ownP=P;const n=Math.max(devs('I').length,devs('Q').length,3);GLR.target=[0,.8,0];GLR.dist=Math.min(34,Math.max(11,(n*1.6+1.6)*.95));GLR.yaw=.25;GLR.pitch=.5;}}
+ else if(GLR.ownP){GLR.ownP=null;GLR.target=[0,.7,.2];GLR.dist=15.5;GLR.yaw=.55;GLR.pitch=.62;}
  const{gl,cv,U,UD,mesh}=GLR,dpr=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
  const asp=w/h,dist=GLR.dist*Math.max(1,1.25/asp),t=GLR.target;
  const eye=[t[0]+Math.sin(GLR.yaw)*Math.cos(GLR.pitch)*dist,t[1]+Math.sin(GLR.pitch)*dist,t[2]+Math.cos(GLR.yaw)*Math.cos(GLR.pitch)*dist];
  const vp=M.mul(M.persp(.68,asp,.2,120),M.look(eye,t));
  const sun=norm([.45,1,.55]),lvp=M.mul(M.ortho(11,1,40),M.look(sun.map(v=>v*18),[0,0,0]));
- const list=scene();
+ const list=own()?sceneOwn():scene();
  const draw=(u,shadow)=>{for(const o of list){if(shadow&&o.noshadow)continue;const m=mesh(o.key,o.make);
   gl.uniform3fv(u.pos,o.p);
   if(!shadow){gl.uniform3fv(u.col,o.col);gl.uniform1f(u.metal,o.metal||0);gl.uniform1f(u.rough,o.rough??.5);gl.uniform1f(u.emit,o.emit||0);gl.uniform1f(u.kind,o.kind||0);gl.uniform1f(u.off,o.off||0);}
@@ -827,7 +879,7 @@ function render(){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(.62,.67,.72,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.useProgram(GLR.main);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,GLR.tex);gl.uniform1i(U.sm,0);
  gl.uniformMatrix4fv(U.vp,false,vp);gl.uniformMatrix4fv(U.lvp,false,lvp);gl.uniform3fv(U.eye,eye);gl.uniform3fv(U.sun,sun);draw(U,false);
- const tags=[['M1',[-6.45,1.35,-1.4],SIM.m1],['M2',[6.45,1.35,-1.4],SIM.m2],['B1',[0,1.4,-.86],PLC.mem['%I0.3']],['B2',[1.2,1.98,-.86],PLC.mem['%I0.4']],['B3',[6.2,1.4,-.86],PLC.mem['%I0.5']],['Y1',[2.6,1.6,-2],OUTV('%Q0.2')]];
+ const tags=own()?(GLR.otags||[]):[['M1',[-6.45,1.35,-1.4],SIM.m1],['M2',[6.45,1.35,-1.4],SIM.m2],['B1',[0,1.4,-.86],PLC.mem['%I0.3']],['B2',[1.2,1.98,-.86],PLC.mem['%I0.4']],['B3',[6.2,1.4,-.86],PLC.mem['%I0.5']],['Y1',[2.6,1.6,-2],OUTV('%Q0.2')]];
  const lb=$('#labels');if(lb.childElementCount!==tags.length)lb.innerHTML=tags.map(()=>'<i></i>').join('');
  tags.forEach(([n,p,on],i)=>{const q=[0,1,2,3].map(r=>vp[r]*p[0]+vp[4+r]*p[1]+vp[8+r]*p[2]+vp[12+r]),e=lb.children[i];e.textContent=n;e.className=on?'on':'';e.style.display=q[3]>0?'':'none';e.style.left=(q[0]/q[3]*.5+.5)*100+'%';e.style.top=(.5-q[1]/q[3]*.5)*100+'%';});
 }
@@ -934,7 +986,7 @@ function renderSchem(){
  if(schemView==='draw'){renderDraw();return;}
  const S=live(),list=sheetList();if(sheet>=list.length)sheet=0;
  $('#sheet').innerHTML=frame(list[sheet].t,sheet,list[sheet].fn(S));
- xrefLinks(list.length);
+ xrefLinks(list.length);schemApplyZoom();{const sl=document.getElementById('sheetSel');if(sl){if(sl.options.length!==list.length)nav();else sl.value=sheet;}}
 }
 /* referencias cruzadas clicables: «/3.5», «→ PLC /2» saltan a esa hoja; «↩» vuelve */
 let sheetBack=[];
@@ -962,6 +1014,9 @@ function xrefLinks(n){
  b.style.display=sheetBack.length?'':'none';
  if(sheetBack.length)b.textContent='↩ Volver a la hoja '+(sheetBack[sheetBack.length-1]+1);
 }
+const schemSimple=()=>{try{return localStorage.autolab_simple!=='0';}catch(e){return true;}};
+let schemZoom=(innerWidth<700&&innerHeight>innerWidth)?1.8:1;
+function schemApplyZoom(){const sh=document.getElementById('sheet');if(sh)sh.style.setProperty('--z',schemZoom);}
 function sheetListTitle(i){try{const l=sheetList();return l[i]?l[i].t:'';}catch(e){return '';}}
 document.addEventListener('click',e=>{
  const g=e.target.closest&&e.target.closest('#sheet [data-goto]');
@@ -1476,7 +1531,7 @@ function nav(){
  {const it=(typeof LIB!=='undefined'&&LIB&&LIB.current)?libItem(LIB.current):null;$('#pname').textContent=(it?'Nº '+libNum()+' · '+it.name:(mine?'Mi instalación':'Estación TR-02'))+' · PLC_1 · Main [OB1]';}
  $('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}" class="${k===tab?'active':''}">${k==='plant'&&mine?'Pruebas':n}</button>`).join('');
  $('#tree').innerHTML=`<h3>Árbol del proyecto</h3><p>▾ ${mine?'Mi proyecto':'TR-02'}</p><p>▾ PLC_1 [CPU 1214C]</p><button data-tab="inst">⚒ Mi instalación</button><button data-tab="ladder">▦ Main [OB1]</button><button data-tab="tags">≡ Variables PLC</button><p>▾ Documentación eléctrica</p>${list.map((s,i)=>`<button data-sheet="${i}">▭ ${i+1}. ${s.t}</button>`).join('')}<p>▾ Simulación</p><button data-tab="plant">◉ ${mine?'Pruebas':'Planta 3D'}</button>`;
- $('#sheetbar').innerHTML=list.map((s,i)=>`<button data-sheet="${i}" class="${i===sheet?'active':''}">${i+1}. ${s.t}</button>`).join('')+'<button id="bMeta">✎ Datos del proyecto</button><button id="bCsv">⇩ Listas CSV</button><button id="bPrint">🖨 Imprimir / PDF</button>';
+ $('#sheetbar').innerHTML='<button id="sPrev" title="Hoja anterior">◀</button><select id="sheetSel">'+list.map((s,i)=>`<option value="${i}"${i===sheet?' selected':''}>${i+1}. ${s.t}</option>`).join('')+'</select><button id="sNext" title="Hoja siguiente">▶</button>'+(own()?`<button id="bSimple" title="Cambiar entre pocas hojas y todas las hojas">${schemSimple()?'Modo sencillo':'Modo completo'}</button>`:'')+'<button id="zM">−</button><button id="zP">＋</button><button id="zF" title="Ajustar a la pantalla">⤢</button><button id="bFull" title="Pantalla completa">⛶</button><select id="schemMenu"><option value="">⋯</option><option value="meta">✎ Datos del proyecto</option><option value="csv">⇩ Listas CSV</option><option value="print">🖨 Imprimir / PDF</option></select>';
  $('#v-plant').classList.toggle('own',mine);
  document.querySelectorAll('#tabs [data-tab],#tree [data-tab]').forEach(b=>{b.style.display=(P&&P.kind==='schem'&&['ladder','tags','plant','inst','hmi'].includes(b.dataset.tab))?'none':'';});
  renderPanel();
@@ -2640,7 +2695,7 @@ function frameLoop(now){
  ui+=dt;
  if(ui>.12){ui=0;
   $('#lH1').classList.toggle('on',OUTV('%Q0.3')&&!SIM.estop);$('#lH2').classList.toggle('on',OUTV('%Q0.4')&&!SIM.estop);
-  $('#hud').textContent=`Salida: ${SIM.ok} · Expulsadas: ${SIM.rej}${PLC.run?'':' · CPU en STOP'}`;
+  $('#hud').textContent=own()?`Arrastra para girar · pellizco para zoom${PLC.run?'':' · CPU en STOP'}`:`Salida: ${SIM.ok} · Expulsadas: ${SIM.rej}${PLC.run?'':' · CPU en STOP'}`;
   if(tab==='ladder'&&online&&PLC.run&&!pressing&&!armed&&!drag&&!$('#nets').contains(document.activeElement))renderLadder();
   if(tab==='tags')liveTags();
   hmiAlarms();
@@ -2719,14 +2774,15 @@ function coverSvg(titles){
  return g;
 }
 function sheetList(){
- const cover=own()?[{t:'Portada e índice',fn:()=>''}]:[];
- const base=cover.concat(sheetListBase());
+ const simple=own()&&schemSimple();
+ const cover=own()&&!simple?[{t:'Portada e índice',fn:()=>''}]:[];
+ const base=cover.concat(sheetListBase().filter(x=>!simple||/^(Potencia|Entradas|Salidas)/.test(x.t)));
  const io={inPage:base.findIndex(s=>/^Entradas PLC/.test(s.t))+1,outPage:base.findIndex(s=>/^Salidas PLC/.test(s.t))+1};
  const pages=mandoBuild(base.length,io);
  let all=base.concat(pages.map((pg,k)=>({t:'Circuito de mando'+(pages.length>1?' '+(k+1):''),fn:()=>pg.g})));
- const wl=pages.length?mWireLists(pages.N):[];
+ const wl=pages.length&&!simple?mWireLists(pages.N):[];
  all=all.concat(wl.map((g,k)=>({t:'Lista de conexiones'+(wl.length>1?' '+(k+1):''),fn:()=>g})));
- if(own()){
+ if(own()&&!simple){
   const dl=devListPages();all=all.concat(dl.map((g,k)=>({t:'Lista de aparatos'+(dl.length>1?' '+(k+1):''),fn:()=>g})));
   const lb=pages.length?wireLabelPages(pages.N):[];all=all.concat(lb.map((g,k)=>({t:'Etiquetas de hilo'+(lb.length>1?' '+(k+1):''),fn:()=>g})));
  }
@@ -3447,10 +3503,30 @@ try{
  else{P=libCreate('Estación TR-02 (ejemplo)','full',example());}
 }catch(e){P=example();}
 build();events();ladderPointer();drawEvents();
+document.addEventListener('change',e=>{
+ if(e.target.id==='sheetSel'){sheet=+e.target.value;sheetBack=[];renderSchem();}
+ if(e.target.id==='schemMenu'){const v=e.target.value;e.target.value='';if(v==='meta')metaShow(true);else if(v==='csv')csvExport();else if(v==='print')print();}
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('#sheetbar button');if(!b)return;
+ const n=sheetList().length;
+ if(b.id==='sPrev'){sheet=(sheet+n-1)%n;sheetBack=[];renderSchem();}
+ else if(b.id==='sNext'){sheet=(sheet+1)%n;sheetBack=[];renderSchem();}
+ else if(b.id==='zP'){schemZoom=Math.min(6,schemZoom*1.25);schemApplyZoom();}
+ else if(b.id==='zM'){schemZoom=Math.max(.5,schemZoom/1.25);schemApplyZoom();}
+ else if(b.id==='zF'){schemZoom=1;schemApplyZoom();}
+ else if(b.id==='bFull'){document.body.classList.toggle('full');}
+ else if(b.id==='bSimple'){try{localStorage.autolab_simple=schemSimple()?'0':'1';}catch(x){}sheet=0;nav();renderSchem();}
+});
+(function(){const pts=new Map();let d0=0,z0=1;
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest||!e.target.closest('#sheet'))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const [a,b]=[...pts.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);z0=schemZoom;}});
+ document.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2&&d0){const [a,b]=[...pts.values()];schemZoom=Math.min(6,Math.max(.5,z0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0));schemApplyZoom();}});
+ const up=e=>{pts.delete(e.pointerId);if(pts.size<2)d0=0;};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+})();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sview]');if(!b)return;schemView=b.dataset.sview;sel2=null;renderSchem();});
 try{initGL();}catch(e){GLR.ok=false;$('#hud').textContent='No se pudo iniciar la vista 3D.';console.error(e);}
 readInputs();show('ladder');renderInspector();
-document.querySelector('#sheetbar [data-sheet]').classList.add('active');
+{const q=document.querySelector('#sheetbar [data-sheet]');if(q)q.classList.add('active');}
 log([['ok','Proyecto abierto. 1) Pulsa ▶ RUN  2) Pulsa S1 MARCHA en el pupitre de la planta.']]);
 requestAnimationFrame(frameLoop);
 </script></body></html>
