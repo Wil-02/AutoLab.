@@ -197,12 +197,7 @@ svg .hit{touch-action:pan-x pan-y}
 #v-hmi{padding:0}
 .hmihead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
 .hmihead b{flex:1;font-size:16px;min-width:140px}#hmiLink{font-size:12px;color:var(--muted)}.hmihead button.active{background:var(--blue);color:#fff}
-.hmigrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding:12px}
-.hw{border:2px solid var(--line);border-radius:12px;padding:20px 8px;min-height:74px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.hw.lamp,.hw.value{background:var(--bg)}
-.hw.on{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 0 16px var(--c)}
-.hw .hv{font-size:22px}
-.hmied{padding:0 12px 16px;overflow-x:auto}.hmied table{min-width:620px}.hmied td{padding:2px 4px}.hmied input,.hmied select{width:100%}
+.hmied{padding:0 12px 16px;overflow-x:auto}.hmied table{min-width:560px;width:100%}.hmied td{padding:2px 4px}.hmied input,.hmied select{width:100%}.hmiprop{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;display:grid;gap:8px}.hmiprop label{display:grid;gap:2px;font-size:12px;color:var(--muted)}.hmipos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.hmihint{font-size:12px;color:var(--muted);margin:6px 0}
 .hmibar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}#hmiTxt{width:100%;min-height:220px;font:12px/1.4 ui-monospace,Consolas,monospace}
 #link{position:fixed;inset:0;background:#0007;z-index:120;display:none;align-items:center;justify-content:center;padding:10px}
 #link.show{display:flex}
@@ -939,7 +934,40 @@ function renderSchem(){
  if(schemView==='draw'){renderDraw();return;}
  const S=live(),list=sheetList();if(sheet>=list.length)sheet=0;
  $('#sheet').innerHTML=frame(list[sheet].t,sheet,list[sheet].fn(S));
+ xrefLinks(list.length);
 }
+/* referencias cruzadas clicables: «/3.5», «→ PLC /2» saltan a esa hoja; «↩» vuelve */
+let sheetBack=[];
+function xrefLinks(n){
+ const root=document.getElementById('sheet');if(!root)return;
+ const re=/(^|[\s→←(])(\/(\d{1,3})(?:\.\d+)?)/g;
+ root.querySelectorAll('text').forEach(t=>{
+  if(t.children.length)return;const txt=t.textContent;if(txt.indexOf('/')<0)return;
+  let last=0,m,frag=null;re.lastIndex=0;
+  while((m=re.exec(txt))){
+   const pg=+m[3];if(pg<1||pg>n||pg===sheet+1&&false)continue;
+   frag=frag||document.createDocumentFragment();
+   const st=m.index+m[1].length;
+   if(st>last)frag.appendChild(document.createTextNode(txt.slice(last,st)));
+   const ts=document.createElementNS('http://www.w3.org/2000/svg','tspan');
+   ts.textContent=m[2];ts.setAttribute('data-goto',pg-1);ts.setAttribute('class','xref');
+   ts.style.cursor='pointer';ts.style.textDecoration='underline';
+   const ti=document.createElementNS('http://www.w3.org/2000/svg','title');ti.textContent='Ir a la hoja '+pg+' - '+sheetListTitle(pg-1);ts.appendChild(ti);
+   frag.appendChild(ts);last=st+m[2].length;
+  }
+  if(frag){if(last<txt.length)frag.appendChild(document.createTextNode(txt.slice(last)));t.textContent='';t.appendChild(frag);}
+ });
+ let b=document.getElementById('xrefBack');
+ if(!b){b=document.createElement('button');b.id='xrefBack';b.style.cssText='position:sticky;left:8px;bottom:8px;margin:6px;padding:8px 12px;border-radius:8px;border:1px solid #0a6fc2;background:#fff;color:#0a6fc2;font-weight:700;z-index:5';root.parentNode.insertBefore(b,root.nextSibling);}
+ b.style.display=sheetBack.length?'':'none';
+ if(sheetBack.length)b.textContent='↩ Volver a la hoja '+(sheetBack[sheetBack.length-1]+1);
+}
+function sheetListTitle(i){try{const l=sheetList();return l[i]?l[i].t:'';}catch(e){return '';}}
+document.addEventListener('click',e=>{
+ const g=e.target.closest&&e.target.closest('#sheet [data-goto]');
+ if(g){const to=+g.getAttribute('data-goto');if(to!==sheet){sheetBack.push(sheet);if(sheetBack.length>30)sheetBack.shift();sheet=to;renderSchem();const sb=document.querySelector('#sheetbar [data-sheet="'+to+'"]');if(sb)sb.classList.add('active');document.querySelectorAll('#sheetbar [data-sheet]').forEach(x=>x.classList.toggle('active',+x.dataset.sheet===sheet));window.scrollTo(0,0);}return;}
+ if(e.target.id==='xrefBack'&&sheetBack.length){sheet=sheetBack.pop();renderSchem();document.querySelectorAll('#sheetbar [data-sheet]').forEach(x=>x.classList.toggle('active',+x.dataset.sheet===sheet));}
+});
 /* ===== 1.8 · circuito de mando generado desde el ladder (referencias cruzadas, hilos y pines) ===== */
 /* Cada segmento del ladder se dibuja como un esquema vertical entre +24V y 0V.
    Referencias cruzadas con el formato /página.columna:
@@ -2615,6 +2643,7 @@ function frameLoop(now){
   $('#hud').textContent=`Salida: ${SIM.ok} · Expulsadas: ${SIM.rej}${PLC.run?'':' · CPU en STOP'}`;
   if(tab==='ladder'&&online&&PLC.run&&!pressing&&!armed&&!drag&&!$('#nets').contains(document.activeElement))renderLadder();
   if(tab==='tags')liveTags();
+  hmiAlarms();
   if(tab==='hmi')liveHmi();
   if(own())livePanel();
   if(tab==='schem'&&PLC.run&&schemView==='auto')renderSchem();
@@ -2747,115 +2776,404 @@ document.addEventListener('click',e=>{
 
 /* ===== 1.9 · HMI (pantalla de mando) y conexión con el ESP8266 ===== */
 const HMI_COL={g:'#12a64a',r:'#d93025',y:'#f39200',b:'#0a6fc2'};
-const HMI_TYPES={push:'Pulsador (mientras se pulsa)',toggle:'Interruptor (queda activado)',lamp:'Piloto / estado',value:'Valor (tiempo o cuenta)'};
 const HMI_COLN={g:'Verde',r:'Rojo',y:'Ámbar',b:'Azul'};
-let hmiEdit=false,hmiHeld=null;
-function hmiDefault(){
- const W=[];let n=1;const id=()=>'w'+(n++);
- const colorOf=t=>({lampg:'g',lampr:'r',lampy:'y',horn:'y'}[t]||'b');
- if(own()){
-  devs('I').forEach(d=>{const t=P.tags.find(t=>t.addr===d.addr);W.push({id:id(),type:DEV[d.type].act==='push'?'push':'toggle',label:t?t.name:d.ref,tag:d.addr,color:d.type==='estop'?'r':'b'});});
-  devs('Q').forEach(d=>{const t=P.tags.find(t=>t.addr===d.addr);W.push({id:id(),type:'lamp',label:t?t.name:d.ref,tag:d.addr,color:colorOf(d.type)});});
- }else{
-  [['Marcha','%I0.0','push','g'],['Paro','%I0.1','push','r'],['Seta','%I1.0','toggle','r'],['Térmico F1','%I0.2','toggle','y'],
-   ['Cinta 1 · KM1','%Q0.0','lamp','b'],['Cinta 2 · KM2','%Q0.1','lamp','b'],['Expulsor · Y1','%Q0.2','lamp','b'],['En marcha · H1','%Q0.3','lamp','g'],['Parado · H2','%Q0.4','lamp','r']]
-   .forEach(([label,tag,type,color])=>W.push({id:id(),type,label,tag,color}));
- }
- return {title:meta().project,widgets:W};
+const HMI_TYPES={push:'Pulsador (mientras se pulsa)',toggle:'Interruptor (queda activado)',lamp:'Piloto / estado',value:'Valor numérico',bar:'Barra de progreso',tank:'Depósito con nivel',gauge:'Medidor semicircular',motor:'Motor animado',conv:'Cinta transportadora',valve:'Válvula',pipe:'Tubería con flujo',text:'Texto / título',nav:'Botón de página',setp:'Consigna (+ / −)',alarms:'Lista de alarmas',io:'Estado de entradas / salidas'};
+const HMI_SZ={push:[44,8],toggle:[44,8],lamp:[44,6],value:[44,9],bar:[60,9],tank:[20,22],gauge:[40,16],motor:[22,13],conv:[60,9],valve:[16,9],pipe:[40,3],text:[60,5],nav:[44,8],setp:[60,9],alarms:[96,60],io:[47,90]};
+const HMI_AR={v:'Vertical (móvil)',h:'Horizontal',s:'Cuadrada'};
+let hmiEdit=false,hmiPg=null,hmiSelW=null,hmiRT=null,hmiDrag=null,HMIST={al:{},log:[],ver:0};
+
+/* ---------- motor de la pantalla (el mismo código lo usa AutoLab y la página de la placa) ---------- */
+function HMAL(H,st,v){
+ st.al=st.al||{};st.log=st.log||[];st.ver=st.ver||0;
+ (H.al||[]).forEach(function(a,i){
+  var x=v(a.a);if(x===undefined||x===null)return;
+  var on=(x?1:0)===(a.on?1:0),s=st.al[i]||(st.al[i]={act:false,ack:true});
+  if(on&&!s.act){s.act=true;s.ack=false;st.ver++;st.log.unshift({i:i,tx:a.tx,lv:a.lv,t0:Date.now(),t1:0});if(st.log.length>40)st.log.pop();}
+  else if(!on&&s.act){s.act=false;st.ver++;for(var k=0;k<st.log.length;k++){if(st.log[k].i==i&&!st.log[k].t1){st.log[k].t1=Date.now();break;}}}
+ });
 }
-const hmiOk=h=>!!h&&Array.isArray(h.widgets)&&h.widgets.every(w=>w&&typeof w.id==='string'&&/^\w+$/.test(w.id)&&Object.hasOwn(HMI_TYPES,w.type)&&typeof w.label==='string'&&typeof w.tag==='string'&&Object.hasOwn(HMI_COL,w.color));
-function hmi(){if(!hmiOk(P.hmi))P.hmi=hmiDefault();return P.hmi;}
-const hmiDev=w=>own()?P.devices.find(d=>d.addr===w.tag):null;
+function HMRT(root,H,api,st,opt){
+ opt=opt||{};st.al=st.al||{};st.log=st.log||[];st.ver=st.ver||0;
+ var cur=opt.page,self={},pnl=false,els={},cv=null,widgets=[],sig='',SV='http://www.w3.org/2000/svg';
+ function E(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+ function S(tag,at){var e=document.createElementNS(SV,tag);for(var k in at)e.setAttribute(k,at[k]);return e;}
+ function col(w){return (H.col&&H.col[w.c])||w.c||'#0a6fc2';}
+ function page(){var p=null;for(var i=0;i<H.pages.length;i++)if(H.pages[i].id==cur)p=H.pages[i];if(!p){p=H.pages[0];cur=p&&p.id;}return p;}
+ function val(a){if(!a)return 0;var m=/^(.+)\.Q$/i.exec(a);if(m){var t=api.t(m[1]);return t&&t.q?1:0;}var t2=api.t(a);if(t2)return t2.q?1:0;return api.v(a)?1:0;}
+ function has(x){return x!==undefined&&x!==null&&x!=='';}
+ function num(w){
+  var a=w.a||'',m=/^(.+)\.Q$/i.exec(a),t=api.t(m?m[1]:a);
+  if(t){
+   if(t.ctu){var mx=has(w.mx)?+w.mx:t.pv;return {f:mx>0?Math.min(1,t.cv/mx):0,txt:t.cv+(w.u?' '+w.u:'')};}
+   var sec=t.t/1000,ms=has(w.mx)?+w.mx:t.pv/1000;return {f:ms>0?Math.min(1,sec/ms):0,txt:sec.toFixed(1)+' s'};
+  }
+  var b=val(a);return {f:b?1:0,txt:b?'ON':'OFF'};
+ }
+ function tstr(t){return new Date(t).toTimeString().slice(0,8);}
+ function alList(box){
+  box.innerHTML='';var any=false,i;
+  var act=[];(H.al||[]).forEach(function(a,k){var s=st.al[k];if(s&&s.act)act.push([a,s]);});
+  act.forEach(function(x){any=true;var r=E('div','hm-ar '+(x[0].lv=='y'?'y':'r')+(x[1].ack?' ak':''));r.appendChild(E('b',null,x[0].tx));r.appendChild(E('span',null,x[1].ack?'reconocida':'ACTIVA'));box.appendChild(r);});
+  if(!any)box.appendChild(E('div','hm-ar ok','Sin alarmas activas'));
+  box.appendChild(E('div','hm-h','Historial'));
+  if(!st.log.length)box.appendChild(E('div','hm-ar ok','—'));
+  st.log.slice(0,14).forEach(function(l){var r=E('div','hm-ar hs');r.appendChild(E('b',null,l.tx));r.appendChild(E('span',null,tstr(l.t0)+(l.t1?' → '+tstr(l.t1):' · activa')));box.appendChild(r);});
+ }
+ function ack(){for(var k in st.al)if(st.al[k].act)st.al[k].ack=true;st.ver++;}
+ function drawPanel(){
+  var p=root.querySelector('.hm-pn');if(p)p.remove();if(!pnl)return;
+  p=E('div','hm-pn');var h=E('div','hm-pt');h.appendChild(E('b',null,'Alarmas'));
+  var b1=E('button',null,'Reconocer');b1.onclick=function(){ack();self.update();};
+  var b2=E('button',null,'Cerrar');b2.onclick=function(){pnl=false;drawPanel();};
+  h.appendChild(b1);h.appendChild(b2);p.appendChild(h);var l=E('div','hm-pl');alList(l);p.appendChild(l);root.appendChild(p);
+ }
+ function mk(w){
+  var e=E('div','hm-w hm-'+w.t),t=w.t,r={},ed=api.edit();
+  e.dataset.id=w.id;e.style.left=w.x+'%';e.style.top=w.y+'%';e.style.width=w.w+'%';e.style.height=w.h+'%';e.style.setProperty('--c',col(w));
+  if(t=='push'||t=='toggle'||t=='nav'){
+   e.appendChild(E('span',null,w.l));
+   if(!ed){
+    if(t=='push'){e.onpointerdown=function(ev){try{e.setPointerCapture(ev.pointerId);}catch(x){}api.press(w,1);};e.onpointerup=e.onpointercancel=function(){api.press(w,0);};e.oncontextmenu=function(ev){ev.preventDefault();};}
+    else if(t=='toggle')e.onclick=function(){api.tog(w);};
+    else e.onclick=function(){if(w.go)self.go(w.go);};
+   }
+  }else if(t=='lamp'){e.appendChild(E('i','hm-led'));e.appendChild(E('span',null,w.l));}
+  else if(t=='value'){e.appendChild(E('small',null,w.l));r.n=E('b','hm-n','–');e.appendChild(r.n);}
+  else if(t=='bar'){e.appendChild(E('small',null,w.l));var tr=E('div','hm-tr');r.f=E('div','hm-f');tr.appendChild(r.f);e.appendChild(tr);r.n=E('b','hm-n','–');e.appendChild(r.n);}
+  else if(t=='tank'){r.f=E('div','hm-f');e.appendChild(r.f);var o=E('div','hm-ov');o.appendChild(E('small',null,w.l));r.n=E('b','hm-n','–');o.appendChild(r.n);e.appendChild(o);}
+  else if(t=='gauge'){
+   var s=S('svg',{viewBox:'0 0 100 62'});s.appendChild(S('path',{d:'M10 55A40 40 0 0 1 90 55',fill:'none',stroke:'#2c3d4f','stroke-width':9,'stroke-linecap':'round'}));
+   r.arc=S('path',{d:'M10 55A40 40 0 0 1 90 55',fill:'none',stroke:col(w),'stroke-width':9,'stroke-linecap':'round','stroke-dasharray':'0 126'});s.appendChild(r.arc);
+   r.nd=S('line',{x1:50,y1:55,x2:50,y2:24,stroke:'#fff','stroke-width':2.5,'stroke-linecap':'round'});s.appendChild(r.nd);s.appendChild(S('circle',{cx:50,cy:55,r:4,fill:'#fff'}));
+   e.appendChild(s);r.n=E('b','hm-n','–');e.appendChild(r.n);e.appendChild(E('small',null,w.l));
+  }else if(t=='motor'){
+   var m=S('svg',{viewBox:'0 0 100 100'});m.appendChild(S('circle',{cx:50,cy:50,r:44,class:'hm-ring'}));
+   var g=S('g',{class:'hm-spin'});[0,120,240].forEach(function(a){g.appendChild(S('ellipse',{cx:50,cy:29,rx:10,ry:19,transform:'rotate('+a+' 50 50)',class:'hm-bl'}));});
+   g.appendChild(S('circle',{cx:50,cy:50,r:7,fill:'#fff'}));m.appendChild(g);e.appendChild(m);e.appendChild(E('small',null,w.l));
+  }else if(t=='conv'){var bl=E('div','hm-belt');e.appendChild(bl);e.appendChild(E('small',null,w.l));}
+  else if(t=='valve'){
+   var v=S('svg',{viewBox:'0 0 100 70'});v.appendChild(S('path',{d:'M8 14L50 38L8 62Z M92 14L50 38L92 62Z',class:'hm-vf'}));v.appendChild(S('rect',{x:46,y:6,width:8,height:32,class:'hm-vf'}));
+   e.appendChild(v);e.appendChild(E('small',null,w.l));
+  }else if(t=='pipe'){e.appendChild(E('div','hm-flow'));}
+  else if(t=='text'){e.appendChild(E('span',null,w.l));}
+  else if(t=='setp'){
+   e.appendChild(E('small',null,w.l));var row=E('div','hm-sr');
+   if(api.canSetp&&!ed){var mn=E('button',null,'−');mn.onclick=function(){api.setp(w,-1);};row.appendChild(mn);}
+   r.n=E('b','hm-n','–');row.appendChild(r.n);
+   if(api.canSetp&&!ed){var pl=E('button',null,'+');pl.onclick=function(){api.setp(w,1);};row.appendChild(pl);}
+   e.appendChild(row);
+  }else if(t=='alarms'){r.box=E('div','hm-al-box');e.appendChild(r.box);}
+  else if(t=='io'){
+   r.rows=[];var rows=E('div','hm-io');
+   (H.io||[]).forEach(function(x){if(w.f&&x.d!=w.f)return;var q=E('div','hm-ir');var l=E('i','hm-led');q.appendChild(l);q.appendChild(E('b',null,x.a.replace('%','')));q.appendChild(E('span',null,x.n||''));rows.appendChild(q);r.rows.push([x.a,l]);});
+   e.appendChild(E('small',null,w.l));e.appendChild(rows);
+  }
+  e._r=r;return e;
+ }
+ function upd(w,e){
+  var t=w.t,r=e._r,n;
+  if(t=='push'||t=='toggle')e.classList.toggle('on',!!api.pr(w));
+  else if(t=='lamp'||t=='motor'||t=='conv'||t=='valve'||t=='pipe'){e.classList.toggle('on',!!val(w.a));if(t=='pipe')e.classList.toggle('vt',e.clientHeight>e.clientWidth);}
+  else if(t=='value')r.n.textContent=num(w).txt;
+  else if(t=='bar'){n=num(w);r.f.style.width=(n.f*100)+'%';r.n.textContent=n.txt;}
+  else if(t=='tank'){n=num(w);r.f.style.height=(n.f*100)+'%';r.n.textContent=n.txt;}
+  else if(t=='gauge'){n=num(w);r.nd.setAttribute('transform','rotate('+(-90+n.f*180)+' 50 55)');r.arc.setAttribute('stroke-dasharray',(n.f*125.6)+' 126');r.n.textContent=n.txt;}
+  else if(t=='setp'){var a=w.a||'',m=/^(.+)\.Q$/i.exec(a),ti=api.t(m?m[1]:a);r.n.textContent=ti?(ti.ctu?String(ti.pv):(ti.pv/1000).toFixed(1)+' s'):'—';}
+  else if(t=='io')r.rows.forEach(function(x){x[1].classList.toggle('on',!!api.v(x[0]));});
+  else if(t=='alarms'&&r.sig!==st.ver){r.sig=st.ver;alList(r.box);}
+ }
+ function build(){
+  root.className='hm'+(api.edit()?' edit':'');root.innerHTML='';
+  var top=E('div','hm-top');top.appendChild(E('b',null,H.title||'HMI'));els.st=E('span','hm-st');top.appendChild(els.st);
+  els.ab=E('button','hm-alb','🔔 0');els.ab.onclick=function(){pnl=!pnl;drawPanel();};top.appendChild(els.ab);root.appendChild(top);
+  var tabs=E('div','hm-tabs');H.pages.forEach(function(p){var b=E('button',p.id==cur?'on':'',p.name);b.onclick=function(){self.go(p.id);};tabs.appendChild(b);});root.appendChild(tabs);
+  page();
+  cv=E('div','hm-cv');cv.style.aspectRatio=({v:'3/4',h:'5/3',s:'1/1'})[H.ar||'v']||'3/4';
+  widgets=[];(page().w||[]).forEach(function(w){var e=mk(w);cv.appendChild(e);widgets.push([w,e]);});
+  root.appendChild(cv);sig='';drawPanel();
+  if(opt.onBuild)opt.onBuild();
+ }
+ self.go=function(id){cur=id;if(opt.onPage)opt.onPage(id);build();self.update();};
+ self.rebuild=function(){build();self.update();};
+ self.update=function(){
+  if(!cv)return;
+  var n=0,un=0;(H.al||[]).forEach(function(a,i){var s=st.al[i];if(s&&s.act){n++;if(!s.ack)un++;}});
+  els.ab.textContent='🔔 '+n;els.ab.className='hm-alb'+(un?' on':n?' ok2':'');
+  els.st.textContent=api.status?api.status():'';
+  cv.style.setProperty('--u',(cv.clientWidth/100)+'px');
+  widgets.forEach(function(x){upd(x[0],x[1]);});
+  var s2=st.ver+':'+pnl;if(s2!==sig){sig=s2;if(pnl)drawPanel();}
+ };
+ self.cv=function(){return cv;};self.page=function(){return cur;};
+ build();self.update();return self;
+}
+const HMI_CSS=`.hm{position:relative;background:#111a23;color:#e8eef5;font:14px system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hm *{box-sizing:border-box}
+.hm-top{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1b2836;border-bottom:1px solid #2c3d4f}.hm-top b{flex:1;font-size:15px}.hm-st{font-size:11px;opacity:.75}
+.hm-alb{border:0;border-radius:14px;padding:5px 11px;background:#2c3d4f;color:#e8eef5;font:inherit;font-size:12px}.hm-alb.on{background:#d93025;animation:hmb 1s steps(2) infinite}.hm-alb.ok2{background:#8a2a22}
+@keyframes hmb{50%{opacity:.45}}
+.hm-tabs{display:flex;gap:6px;padding:6px 8px;overflow-x:auto;background:#162130}.hm-tabs button{flex:none;border:1px solid #2c3d4f;background:#1b2836;color:#c8d4e0;border-radius:8px;padding:7px 13px;font:inherit;font-size:13px}.hm-tabs button.on{background:#0a6fc2;border-color:#0a6fc2;color:#fff}
+.hm-cv{position:relative;width:100%;max-width:760px;margin:0 auto;overflow:hidden;background:#0f1822;font-size:max(11px,calc(var(--u,4px)*3))}
+.hm.edit .hm-cv{background-image:radial-gradient(#ffffff22 1px,transparent 1px);background-size:5% 5%}
+.hm-w{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.15;overflow:hidden;gap:.15em}
+.hm.edit .hm-w{outline:1px dashed #ffffff44;cursor:move;touch-action:none}.hm.edit .hm-w *{pointer-events:none}.hm.edit .hm-w.hm-sel{outline:2px solid #5ac8f5;overflow:visible}
+.hm-rs{position:absolute;right:-7px;bottom:-7px;width:18px;height:18px;border-radius:5px;background:#5ac8f5;pointer-events:auto!important;cursor:nwse-resize;touch-action:none}
+.hm small{font-size:.8em;opacity:.8}.hm-n{font-size:1.5em}
+.hm-push,.hm-toggle,.hm-nav{border:2px solid var(--c);background:#1b2836;border-radius:12px;font-weight:700;touch-action:manipulation}
+.hm-nav{border-style:dashed}.hm-push.on,.hm-toggle.on{background:var(--c);box-shadow:0 0 14px var(--c)}
+.hm-lamp{flex-direction:row;justify-content:flex-start;gap:.6em;padding:0 .5em;border-radius:10px;background:#162130}
+.hm-led{flex:none;width:1.3em;height:1.3em;border-radius:50%;background:#2c3d4f;border:1px solid #ffffff22;display:inline-block}.hm-lamp.on .hm-led,.hm-ir .hm-led.on{background:var(--c,#12a64a);box-shadow:0 0 10px var(--c,#12a64a)}
+.hm-value,.hm-setp{border:1px solid #2c3d4f;border-radius:10px;background:#162130}
+.hm-bar{padding:.2em .5em}.hm-tr{width:100%;height:.9em;border-radius:99px;background:#2c3d4f;overflow:hidden}.hm-bar .hm-f{height:100%;background:var(--c);transition:width .2s}
+.hm-tank{border:2px solid #5d7389;border-radius:.3em .3em 1em 1em;background:#162130;justify-content:flex-end}.hm-tank>.hm-f{position:absolute;left:0;bottom:0;width:100%;background:var(--c);opacity:.85;transition:height .25s}.hm-ov{position:relative;text-shadow:0 1px 3px #000;padding:.3em;display:flex;flex-direction:column;align-items:center}.hm-ov .hm-n{font-size:1.2em}
+.hm-gauge svg,.hm-motor svg,.hm-valve svg{width:100%;flex:1;min-height:0}
+.hm-ring{fill:#162130;stroke:#5d7389;stroke-width:4}.hm-bl{fill:#5d7389}.hm-spin{transform-box:fill-box;transform-origin:center;animation:hms .7s linear infinite;animation-play-state:paused}.hm-motor.on .hm-bl{fill:var(--c)}.hm-motor.on .hm-ring{stroke:var(--c)}.hm-motor.on .hm-spin{animation-play-state:running}
+@keyframes hms{to{transform:rotate(360deg)}}
+.hm-vf{fill:#5d7389}.hm-valve.on .hm-vf{fill:var(--c)}
+.hm-belt{width:100%;flex:1;min-height:0;border-radius:99px;border:2px solid #5d7389;background:repeating-linear-gradient(90deg,#3a4a5c 0 .8em,#26343f .8em 1.6em);background-size:1.6em 100%}.hm-conv.on .hm-belt{border-color:var(--c);animation:hmc .5s linear infinite}
+@keyframes hmc{to{background-position:1.6em 0}}@keyframes hmv{to{background-position:0 1.6em}}
+.hm-pipe{padding:0}.hm-flow{width:100%;height:100%;border-radius:99px;background:#2c3d4f}.hm-pipe.on .hm-flow{background:repeating-linear-gradient(90deg,var(--c) 0 .8em,#ffffff66 .8em 1.6em);background-size:1.6em 100%;animation:hmc .6s linear infinite}.hm-pipe.on.vt .hm-flow{background:repeating-linear-gradient(180deg,var(--c) 0 .8em,#ffffff66 .8em 1.6em);background-size:100% 1.6em;animation:hmv .6s linear infinite}
+.hm-text{font-weight:700;color:#9fb2c6;font-size:1.2em}
+.hm-sr{display:flex;align-items:center;gap:.5em}.hm-sr button{width:2em;height:2em;border-radius:8px;border:1px solid #5d7389;background:#1b2836;color:#fff;font-size:1.2em;touch-action:manipulation}
+.hm-alarms,.hm-io-w{overflow:auto}.hm-alarms{justify-content:flex-start;align-items:stretch;text-align:left}.hm-al-box{width:100%}
+.hm-ar{display:flex;justify-content:space-between;gap:.5em;padding:.45em .6em;margin:.2em 0;border-radius:8px;background:#162130;border-left:4px solid #5d7389}.hm-ar.r{border-color:#d93025;background:#3a1c1c}.hm-ar.y{border-color:#f39200;background:#3a2c14}.hm-ar.ak{opacity:.7}.hm-ar.ok{border-color:#12a64a}.hm-ar.hs span{opacity:.7;font-size:.85em}
+.hm-h{margin:.6em 0 .2em;font-weight:700;color:#9fb2c6;font-size:.9em;text-transform:uppercase}
+.hm-io{width:100%;overflow:auto;flex:1;min-height:0;text-align:left}.hm-ir{display:flex;align-items:center;gap:.5em;padding:.2em .3em;border-bottom:1px solid #1f2d3b}.hm-ir b{min-width:3.2em;font-family:ui-monospace,monospace}.hm-ir span{opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-io-w,.hm-io{justify-content:flex-start}.hm.edit .hm-io{overflow:hidden}
+.hm-pn{position:absolute;inset:0;background:#0b121af2;z-index:9;display:flex;flex-direction:column}.hm-pt{display:flex;gap:8px;align-items:center;padding:10px}.hm-pt b{flex:1;font-size:16px}.hm-pt button{border:1px solid #5d7389;background:#1b2836;color:#fff;border-radius:8px;padding:7px 12px;font:inherit}.hm-pl{overflow:auto;padding:0 10px 10px}`;
+
+/* ---------- datos de la pantalla ---------- */
+const hmiId=()=>'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function hmiDefault(){
+ const mine=own();let n=1;const id=()=>'w'+(n++);
+ const tagName=a=>{const t=P.tags.find(t=>t.addr===a);return t?t.name:a;};
+ const W=(t,l,a,c,x,y,w,h,ex)=>Object.assign({id:id(),t,l,a:a||'',c:c||'b',x,y,w,h},ex||{});
+ const place=(arr,cols,y0,h)=>arr.forEach((q,i)=>{const c=i%cols,r=Math.floor(i/cols);q.x=2+c*(96/cols);q.w=96/cols-2;q.y=y0+r*(h+1.5);q.h=h;});
+ const colorOf=t=>({lampg:'g',lampr:'r',lampy:'y',horn:'y'}[t]||'b');
+ const pages=[];
+ /* 1 · Mando */
+ const cmd=[],lamps=[],mach=[];
+ if(mine){
+  devs('I').forEach(d=>cmd.push(W(DEV[d.type].act==='push'?'push':'toggle',tagName(d.addr),d.addr,d.type==='estop'?'r':'b',0,0,0,0)));
+  devs('Q').forEach(d=>{const nm=tagName(d.addr);
+   lamps.push(W('lamp',nm,d.addr,colorOf(d.type),0,0,0,0));
+   if(d.type==='motor')mach.push(W('motor',nm,d.addr,'g',0,0,0,0));
+   else if(d.type==='valve')mach.push(W('valve',nm,d.addr,'b',0,0,0,0));
+   else mach.push(W('lamp',nm,d.addr,colorOf(d.type),0,0,0,0));});
+ }else{
+  [['Marcha','%I0.0','push','g'],['Paro','%I0.1','push','r'],['Seta de emergencia','%I1.0','toggle','r'],['Térmico F1','%I0.2','toggle','y']].forEach(([l,a,t,c])=>cmd.push(W(t,l,a,c,0,0,0,0)));
+  [['Cinta 1 · KM1','%Q0.0','b'],['Cinta 2 · KM2','%Q0.1','b'],['Expulsor · Y1','%Q0.2','b'],['En marcha · H1','%Q0.3','g'],['Parado · H2','%Q0.4','r']].forEach(([l,a,c])=>lamps.push(W('lamp',l,a,c,0,0,0,0)));
+ }
+ const head=W('text','Mando','','b',2,1,96,5);
+ place(cmd,2,8,Math.min(10,Math.max(6,Math.floor(50/Math.max(1,Math.ceil(cmd.length/2))))));
+ const yL=8+Math.ceil(cmd.length/2)*(Math.min(10,Math.max(6,Math.floor(50/Math.max(1,Math.ceil(cmd.length/2)))))+1.5)+2;
+ place(lamps,2,Math.min(yL,62),5.5);
+ pages.push({id:'p1',name:'Mando',w:[head].concat(cmd,lamps)});
+ /* 2 · Máquina */
+ let mw=[W('text','Máquina','','b',2,1,96,5)];
+ if(mine){place(mach,3,9,14);mw=mw.concat(mach);}
+ else{
+  mw=mw.concat([
+   W('conv','Cinta 1','%Q0.0','b',4,14,58,8),W('motor','KM1','%Q0.0','g',68,10,22,14),
+   W('conv','Cinta 2','%Q0.1','b',4,34,58,8),W('motor','KM2','%Q0.1','g',68,30,22,14),
+   W('pipe','','%Q0.2','b',20,52,3,12),W('valve','Expulsor Y1','%Q0.2','b',10,66,24,10),
+   W('lamp','En marcha H1','%Q0.3','g',44,56,50,6),W('lamp','Parado H2','%Q0.4','r',44,64,50,6)]);
+ }
+ pages.push({id:'p2',name:'Máquina',w:mw});
+ /* 3 · Valores */
+ const bx=boxes(),vw=[W('text','Temporizadores y contadores','','b',2,1,96,5)];let y=9;
+ bx.forEach(b=>{
+  if(b.type==='ctu'){vw.push(W('value',b.name+' · cuenta',b.name,'b',2,y,46,9));vw.push(W('setp','Consigna '+b.name,b.name,'y',50,y,48,9));}
+  else{vw.push(W('bar',b.name+' · '+(b.type==='tof'?'TOF':'TON'),b.name,'b',2,y,46,10));vw.push(W('setp','Consigna '+b.name,b.name,'y',50,y,48,10));}
+  y+=12;
+ });
+ if(!bx.length)vw.push(W('text','El programa no usa temporizadores ni contadores.','','b',2,12,96,8));
+ vw.push(W('tank','Nivel de ejemplo',bx.length?bx[0].name:'','b',2,Math.min(y+2,60),20,30),W('gauge','Medidor',bx.length?bx[0].name:'','y',26,Math.min(y+4,62),44,20));
+ pages.push({id:'p3',name:'Valores',w:vw});
+ /* 4 · E/S y alarmas */
+ pages.push({id:'p4',name:'E/S',w:[W('io','Entradas','','b',2,2,47,96,{f:'I'}),W('io','Salidas','','g',51,2,47,96,{f:'Q'})]});
+ pages.push({id:'p5',name:'Alarmas',w:[W('alarms','','','r',2,2,96,96)]});
+ /* alarmas */
+ const al=[];
+ if(mine){devs('I').forEach(d=>{const y2=DEV[d.type];if(d.type==='estop')al.push({a:d.addr,tx:'Seta de emergencia pulsada ('+tagName(d.addr)+')',lv:'r',on:y2.nc?0:1});else if(d.type==='thermal')al.push({a:d.addr,tx:'Disparo térmico ('+tagName(d.addr)+')',lv:'y',on:y2.nc?0:1});});}
+ else al.push({a:'%I1.0',tx:'Seta de emergencia pulsada',lv:'r',on:0},{a:'%I0.2',tx:'Disparo del térmico F1',lv:'y',on:0});
+ return {title:meta().project||'HMI',ar:'v',pages,al};
+}
+const hmiOk=h=>{
+ if(!h||!Array.isArray(h.pages)||!h.pages.length||h.pages.length>12)return false;
+ const fin=Number.isFinite;
+ return h.pages.every(p=>p&&typeof p.id==='string'&&/^\w+$/.test(p.id)&&typeof p.name==='string'&&Array.isArray(p.w)&&p.w.length<=120&&p.w.every(w=>w&&typeof w.id==='string'&&/^\w+$/.test(w.id)&&Object.hasOwn(HMI_TYPES,w.t)&&typeof w.l==='string'&&typeof w.a==='string'&&Object.hasOwn(HMI_COL,w.c)&&[w.x,w.y,w.w,w.h].every(fin)))
+  &&(h.al===undefined||Array.isArray(h.al)&&h.al.every(a=>a&&typeof a.a==='string'&&typeof a.tx==='string'));
+};
+const hmiSig=()=>JSON.stringify([(P.devices||[]).map(d=>d.type+d.addr),P.tags.map(t=>t.addr),boxes().map(b=>b.name+b.type)]);
+function hmi(){if(!hmiOk(P.hmi)||(!P.hmi.dirty&&P.hmi.sig!==hmiSig())){const old=P.hmi;P.hmi=hmiDefault();P.hmi.sig=hmiSig();if(old&&old.title&&old.dirty)P.hmi.title=old.title;}P.hmi.al=P.hmi.al||[];if(!['v','h','s'].includes(P.hmi.ar))P.hmi.ar='v';return P.hmi;}
+const hmiPageObj=()=>{const h=hmi();let p=h.pages.find(q=>q.id===hmiPg);if(!p){p=h.pages[0];hmiPg=p.id;}return p;};
+const hmiDev=w=>own()?P.devices.find(d=>d.addr===w.a):null;
 const hmiEX={'%I0.0':'start','%I0.1':'stop','%I1.0':'estop','%I0.2':'therm'};
-function hmiNC(w){const d=hmiDev(w);return d?!!DEV[d.type].nc:['%I0.1','%I0.2','%I1.0'].includes(w.tag);}
+function hmiNC(w){const d=hmiDev(w);return d?!!DEV[d.type].nc:['%I0.1','%I0.2','%I1.0'].includes(w.a);}
 function hmiSet(w,v){
  const d=hmiDev(w);
- if(d)SIM.on[d.id]=v;else if(!own()&&hmiEX[w.tag])SIM[hmiEX[w.tag]]=v;
- /* con la placa conectada se manda a la placa: -1 quita el forzado y deja mandar a la entrada real */
- if(LINK.state==='live')LINK.send({t:'in',a:w.tag,v:v?(hmiNC(w)?0:1):-1});
+ if(d)SIM.on[d.id]=v;else if(!own()&&hmiEX[w.a])SIM[hmiEX[w.a]]=v;
+ if(LINK.state==='live')LINK.send({t:'in',a:w.a,v:v?(hmiNC(w)?0:1):-1});
 }
-function hmiPressed(w){const d=hmiDev(w);return d?!!SIM.on[d.id]:(!own()&&hmiEX[w.tag]?!!SIM[hmiEX[w.tag]]:false);}
-function hmiLit(w){
- if(w.type==='lamp'){const d=hmiDev(w);if(d)return outOn(d);return OUTV(w.tag)&&!(!own()&&SIM.estop);}
- return hmiPressed(w);
-}
-function hmiValue(w){
- const name=String(w.tag).replace(/\.Q$/i,''),s=PLC.tm[name];
- if(s){const b=boxes().find(x=>x.name===name);return b&&b.type==='ctu'?String(s.cv):(s.t/1000).toFixed(1)+' s';}
- return PLC.mem[(findTag(w.tag)||{}).addr]?'1':'0';
+function hmiPressed(w){const d=hmiDev(w);return d?!!SIM.on[d.id]:(!own()&&hmiEX[w.a]?!!SIM[hmiEX[w.a]]:false);}
+function hmiIO(){return P.tags.filter(t=>/^%[IQ]\d/.test(t.addr)).sort((a,b)=>a.addr.localeCompare(b.addr,undefined,{numeric:true})).map(t=>({a:t.addr,n:t.name,d:t.addr[1]}));}
+function hmiTmi(){const o={};boxes().forEach(b=>{o[b.name]={pv:b.pv,ctu:b.type==='ctu'?1:0};});return o;}
+const hmiApi={
+ edit:()=>hmiEdit,canSetp:true,
+ v:a=>{
+  if(!a)return 0;
+  if(LINK.state==='live'&&LINK.use)return PLC.mem[a]?1:0;
+  if(/^%Q/.test(a)){const d=own()?P.devices.find(d=>d.addr===a):null;return d?(outOn(d)?1:0):((OUTV(a)&&!(!own()&&SIM.estop))?1:0);}
+  return PLC.mem[a]?1:0;
+ },
+ t:name=>{const b=boxes().find(x=>x.name===name);if(!b)return null;const s=PLC.tm[name];return {t:s?s.t:0,cv:s?s.cv:0,q:!!(s&&s.q),pv:b.pv,ctu:b.type==='ctu'};},
+ pr:w=>hmiPressed(w),
+ press:(w,on)=>{if(on)hmiSet(w,true);else setTimeout(()=>hmiSet(w,false),120);},
+ tog:w=>hmiSet(w,!hmiPressed(w)),
+ setp:(w,d)=>{const b=boxes().find(x=>x.name===String(w.a).replace(/\.Q$/i,''));if(!b)return;const st=b.type==='ctu'?1:100;b.pv=Math.max(st,b.pv+d*st);save();},
+ status:()=>LINK.state==='live'?'● ESP8266':LINK.state==='conn'?'conectando…':'simulación'
+};
+function hmiView(){const h=hmi();return {title:h.title,ar:h.ar,pages:h.pages,al:h.al,col:HMI_COL,io:hmiIO()};}
+function hmiAlarms(){
+ if(!P||!P.hmi||!Array.isArray(P.hmi.al))return;
+ if(HMIST._p!==P){HMIST={al:{},log:[],ver:0,_p:P};}
+ if(!(PLC.run||LINK.state==='live'))return;
+ HMAL({al:P.hmi.al},HMIST,a=>PLC.mem[a]===undefined?undefined:(PLC.mem[a]?1:0));
 }
 function renderHmi(){
  const box=$('#v-hmi');if(!P||!box)return;
- const h=hmi(),tagOpts=sel=>P.tags.map(t=>`<option value="${esc(t.addr)}"${t.addr===sel?' selected':''}>${esc(t.name)} · ${esc(t.addr)}</option>`).join('')+(P.tags.some(t=>t.addr===sel)?'':`<option value="${esc(sel)}" selected>${esc(sel)}</option>`);
- const tiles=h.widgets.map(w=>`<${w.type==='lamp'||w.type==='value'?'div':'button'} class="hw ${w.type}" data-w="${esc(w.id)}" style="--c:${HMI_COL[w.color]}">${esc(w.label)}${w.type==='value'?'<br><b class="hv">–</b>':''}</${w.type==='lamp'||w.type==='value'?'div':'button'}>`).join('');
- let ed='';
- if(hmiEdit){
-  ed=`<div class="hmied"><table><thead><tr><th>Texto</th><th>Señal</th><th>Tipo</th><th>Color</th><th></th></tr></thead><tbody>${h.widgets.map((w,i)=>`<tr>
-   <td><input data-hw="${i}" data-f="label" value="${esc(w.label)}"></td>
-   <td><select data-hw="${i}" data-f="tag">${tagOpts(w.tag)}</select></td>
-   <td><select data-hw="${i}" data-f="type">${Object.entries(HMI_TYPES).map(([k,n])=>`<option value="${k}"${k===w.type?' selected':''}>${n}</option>`).join('')}</select></td>
-   <td><select data-hw="${i}" data-f="color">${Object.entries(HMI_COLN).map(([k,n])=>`<option value="${k}"${k===w.color?' selected':''}>${n}</option>`).join('')}</select></td>
-   <td><button data-hwup="${i}" title="Subir">↑</button><button data-hwdel="${i}" title="Quitar">✕</button></td></tr>`).join('')}</tbody></table>
-   <div class="hmibar"><button id="hmiAdd">＋ Elemento</button><button id="hmiRegen">Regenerar desde los aparatos</button><button id="hmiJson">{ } JSON</button></div>
-   <textarea id="hmiTxt" spellcheck="false" style="display:none"></textarea><div class="hmibar" id="hmiTxtBar" style="display:none"><button id="hmiApply">Aplicar JSON</button></div></div>`;
- }
- box.innerHTML=`<div class="hmihead"><b>${esc(h.title||'HMI')}</b><span id="hmiLink"></span><button id="hmiEdit"${hmiEdit?' class="active"':''}>✎ Editar</button><button id="bLink2">📡 ESP8266</button></div>
-  <div class="hmigrid">${tiles||'<p class="pad">No hay elementos. Pulsa «Editar» y «＋ Elemento».</p>'}</div>${ed}`;
- liveHmi();
+ hmi();hmiPageObj();
+ if(HMIST._p!==P)HMIST={al:{},log:[],ver:0,_p:P};
+ box.innerHTML=`<div class="hmihead"><span id="hmiLink"></span><button id="hmiEdit"${hmiEdit?' class="active"':''}>${hmiEdit?'✔ Terminar':'✎ Editar pantalla'}</button><button id="bLink2">📡 ESP8266</button></div><div id="hmiRoot"></div><div id="hmiEd" class="hmied"></div>`;
+ hmiRT=HMRT($('#hmiRoot'),hmiView(),hmiApi,HMIST,{page:hmiPg,onPage:id=>{hmiPg=id;hmiSelW=null;renderHmiEd();},onBuild:hmiDecor});
+ renderHmiEd();liveHmi();
 }
 function liveHmi(){
- const box=$('#v-hmi');if(!P||!box)return;
- const h=P.hmi;if(!h)return;
- h.widgets.forEach(w=>{
-  const e=box.querySelector(`[data-w="${w.id}"]`);if(!e)return;
-  if(w.type==='value'){const v=e.querySelector('.hv');if(v)v.textContent=hmiValue(w);}
-  else e.classList.toggle('on',hmiLit(w));
- });
  const l=$('#hmiLink');if(l)l.textContent=LINK.state==='live'?'● ESP8266 conectado':LINK.state==='conn'?'conectando…':'sin placa · simulación';
+ if(hmiRT&&$('#hmiRoot')&&!hmiDrag)hmiRT.update();
 }
+function hmiDecor(){
+ if(!hmiEdit||!hmiRT)return;const cv=hmiRT.cv();if(!cv)return;
+ cv.querySelectorAll('.hm-rs').forEach(x=>x.remove());
+ cv.querySelectorAll('.hm-w').forEach(e=>{const s=e.dataset.id===hmiSelW;e.classList.toggle('hm-sel',s);if(s){const r=document.createElement('span');r.className='hm-rs';e.appendChild(r);}});
+}
+const hmiSelObj=()=>hmiPageObj().w.find(w=>w.id===hmiSelW);
+function hmiSigOpts(sel){
+ const o=P.tags.map(t=>[t.addr,t.name+' · '+t.addr]).concat(boxes().map(b=>[b.name,b.name+(b.type==='ctu'?' (contador)':' (temporizador)')]),boxes().filter(b=>b.type!=='ctu').map(b=>[b.name+'.Q',b.name+'.Q (salida del temporizador)']));
+ if(sel&&!o.some(x=>x[0]===sel))o.unshift([sel,sel]);
+ return '<option value="">— ninguna —</option>'+o.map(x=>`<option value="${esc(x[0])}"${x[0]===sel?' selected':''}>${esc(x[1])}</option>`).join('');
+}
+function renderHmiEd(){
+ const box=$('#hmiEd');if(!box)return;
+ if(!hmiEdit){box.innerHTML='';return;}
+ const h=hmi(),pg=hmiPageObj(),w=hmiSelObj();
+ const sel=(f,opts,cur)=>`<select data-hp="${f}">${opts}</select>`;
+ let ps=`<div class="hmibar"><b>Pantalla:</b> <input id="hmiTitle" value="${esc(h.title||'')}" style="flex:1;min-width:120px"><select id="hmiAr">${Object.entries(HMI_AR).map(([k,n])=>`<option value="${k}"${k===h.ar?' selected':''}>${n}</option>`).join('')}</select></div>
+  <div class="hmibar"><b>Página «${esc(pg.name)}»:</b> <button data-he="pnew">＋ Página</button><button data-he="pren">Renombrar</button><button data-he="pdel"${h.pages.length<2?' disabled':''}>Eliminar</button><button data-he="pleft">◀</button><button data-he="pright">▶</button></div>
+  <div class="hmibar"><select id="hmiNewT">${Object.entries(HMI_TYPES).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><button data-he="add">＋ Añadir a la página</button></div>
+  <p class="hmihint">Arrastra los elementos con el dedo. El cuadradito azul de la esquina cambia el tamaño.</p>`;
+ let pr='';
+ if(w){
+  const t=w.t,num=['value','bar','tank','gauge'].includes(t);
+  pr=`<div class="hmiprop"><b>Elemento seleccionado</b>
+   <label>Texto<input data-hp="l" value="${esc(w.l)}"></label>
+   <label>Tipo<select data-hp="t">${Object.entries(HMI_TYPES).map(([k,n])=>`<option value="${k}"${k===t?' selected':''}>${n}</option>`).join('')}</select></label>
+   ${['text','nav','alarms'].includes(t)?'':`<label>Variable (señal)<select data-hp="a">${hmiSigOpts(w.a)}</select></label>`}
+   <label>Color<select data-hp="c">${Object.entries(HMI_COLN).map(([k,n])=>`<option value="${k}"${k===w.c?' selected':''}>${n}</option>`).join('')}</select></label>
+   ${num?`<label>Máximo (vacío = el del programa)<input data-hp="mx" type="number" step="any" value="${w.mx===undefined?'':esc(w.mx)}"></label><label>Unidad<input data-hp="u" value="${esc(w.u||'')}"></label>`:''}
+   ${t==='nav'?`<label>Va a la página<select data-hp="go">${h.pages.map(p=>`<option value="${p.id}"${p.id===w.go?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`:''}
+   ${t==='io'?`<label>Mostrar<select data-hp="f"><option value=""${!w.f?' selected':''}>Entradas y salidas</option><option value="I"${w.f==='I'?' selected':''}>Solo entradas</option><option value="Q"${w.f==='Q'?' selected':''}>Solo salidas</option></select></label>`:''}
+   <div class="hmipos">${['x','y','w','h'].map(k=>`<label>${{x:'X %',y:'Y %',w:'Ancho %',h:'Alto %'}[k]}<input data-hp="${k}" type="number" step="0.5" value="${Math.round(w[k]*10)/10}"></label>`).join('')}</div>
+   <div class="hmibar"><button data-he="dup">Duplicar</button><button data-he="front">Traer al frente</button><button data-he="del">✕ Quitar</button></div></div>`;
+ }else pr='<p class="hmihint">Toca un elemento de la pantalla para cambiar su texto, variable y color.</p>';
+ const al=`<div class="hmiprop"><b>Alarmas</b><table><thead><tr><th>Texto</th><th>Señal</th><th>Activa si</th><th>Nivel</th><th></th></tr></thead><tbody>${h.al.map((a,i)=>`<tr>
+  <td><input data-ha="${i}" data-f="tx" value="${esc(a.tx)}"></td>
+  <td><select data-ha="${i}" data-f="a">${hmiSigOpts(a.a)}</select></td>
+  <td><select data-ha="${i}" data-f="on"><option value="1"${a.on?' selected':''}>vale 1</option><option value="0"${a.on?'':' selected'}>vale 0</option></select></td>
+  <td><select data-ha="${i}" data-f="lv"><option value="r"${a.lv!=='y'?' selected':''}>Grave</option><option value="y"${a.lv==='y'?' selected':''}>Aviso</option></select></td>
+  <td><button data-he="adel" data-i="${i}">✕</button></td></tr>`).join('')}</tbody></table>
+  <div class="hmibar"><button data-he="aadd">＋ Alarma</button><button id="hmiRegen">Regenerar pantalla desde los aparatos</button><button id="hmiJson">{ } JSON</button></div>
+  <textarea id="hmiTxt" spellcheck="false" style="display:none"></textarea><div class="hmibar" id="hmiTxtBar" style="display:none"><button id="hmiApply">Aplicar JSON</button></div></div>`;
+ box.innerHTML=ps+pr+al;
+}
+const hmiRefresh=()=>{save();hmiRT&&hmiRT.rebuild();};
+/* arrastrar / cambiar tamaño */
 document.addEventListener('pointerdown',e=>{
- const b=e.target.closest('#v-hmi .hw');if(!b||hmiEdit||!P)return;
- const w=hmi().widgets.find(x=>x.id===b.dataset.w);if(!w)return;
- if(w.type==='push'){try{b.setPointerCapture(e.pointerId);}catch(x){}hmiHeld=w;hmiSet(w,true);liveHmi();}
+ if(!hmiEdit||!P)return;
+ const el=e.target.closest&&e.target.closest('#hmiRoot .hm-w');if(!el)return;
+ const w=hmiPageObj().w.find(x=>x.id===el.dataset.id);if(!w)return;
+ e.preventDefault();
+ const cv=hmiRT.cv(),rs=e.target.classList.contains('hm-rs');
+ if(hmiSelW!==w.id){hmiSelW=w.id;hmiDecor();renderHmiEd();}
+ hmiDrag={w,el,rs,x0:e.clientX,y0:e.clientY,ox:w.x,oy:w.y,ow:w.w,oh:w.h,cw:cv.clientWidth,ch:cv.clientHeight,mv:false};
 });
-const hmiRelease=()=>{if(!hmiHeld)return;const w=hmiHeld;hmiHeld=null;setTimeout(()=>{hmiSet(w,false);liveHmi();},120);};
-addEventListener('pointerup',hmiRelease);addEventListener('pointercancel',hmiRelease);
+addEventListener('pointermove',e=>{
+ const d=hmiDrag;if(!d)return;
+ const dx=(e.clientX-d.x0)/d.cw*100,dy=(e.clientY-d.y0)/d.ch*100,sn=v=>Math.round(v*2)/2,cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+ if(Math.abs(e.clientX-d.x0)+Math.abs(e.clientY-d.y0)>3)d.mv=true;if(!d.mv)return;
+ if(d.rs){d.w.w=cl(sn(d.ow+dx),3,100-d.w.x);d.w.h=cl(sn(d.oh+dy),2,100-d.w.y);}
+ else{d.w.x=cl(sn(d.ox+dx),0,100-d.w.w);d.w.y=cl(sn(d.oy+dy),0,100-d.w.h);}
+ d.el.style.left=d.w.x+'%';d.el.style.top=d.w.y+'%';d.el.style.width=d.w.w+'%';d.el.style.height=d.w.h+'%';
+});
+const hmiDragEnd=()=>{const d=hmiDrag;if(!d)return;hmiDrag=null;if(d.mv){hmi().dirty=1;save();renderHmiEd();}};
+addEventListener('pointerup',hmiDragEnd);addEventListener('pointercancel',hmiDragEnd);
 document.addEventListener('click',e=>{
  if(!P)return;
- const t=e.target.closest('#v-hmi button,#bLink,#bLink2');if(!t)return;
+ const t=e.target.closest('#hmiEd button,#hmiEdit,#bLink,#bLink2');if(!t)return;
  if(t.id==='bLink'||t.id==='bLink2')return linkShow(true);
- if(t.id==='hmiEdit'){hmiEdit=!hmiEdit;return renderHmi();}
- const h=hmi();
- if(t.id==='hmiAdd'){snapshot();h.widgets.push({id:'w'+Date.now().toString(36),type:'lamp',label:'Nuevo',tag:(P.tags[0]||{addr:'%Q0.0'}).addr,color:'b'});save();return renderHmi();}
- if(t.id==='hmiRegen'){if(confirm('Se vuelve a crear la pantalla a partir de los aparatos. ¿Seguir?')){snapshot();P.hmi=hmiDefault();save();renderHmi();}return;}
+ if(t.id==='hmiEdit'){hmiEdit=!hmiEdit;hmiSelW=null;return renderHmi();}
+ const h=hmi(),pg=hmiPageObj(),a=t.dataset.he;
+ if(t.id==='hmiRegen'){if(confirm('Se vuelve a crear toda la pantalla (páginas, elementos y alarmas) a partir de los aparatos. ¿Seguir?')){snapshot();P.hmi=hmiDefault();hmiPg=null;hmiSelW=null;HMIST={al:{},log:[],ver:0,_p:P};save();renderHmi();}return;}
  if(t.id==='hmiJson'){const x=$('#hmiTxt');x.style.display=x.style.display==='none'?'block':'none';$('#hmiTxtBar').style.display=x.style.display;x.value=JSON.stringify(h,null,1);return;}
- if(t.id==='hmiApply'){try{const j=JSON.parse($('#hmiTxt').value);if(!hmiOk(j))throw 0;snapshot();P.hmi=j;save();renderHmi();}catch(x){log([['err','El JSON de la HMI no es válido.']]);}return;}
- if(t.dataset.hwdel!==undefined){snapshot();h.widgets.splice(+t.dataset.hwdel,1);save();return renderHmi();}
- if(t.dataset.hwup!==undefined){const i=+t.dataset.hwup;if(i>0){snapshot();[h.widgets[i-1],h.widgets[i]]=[h.widgets[i],h.widgets[i-1]];save();renderHmi();}return;}
- const b=t.closest('.hw');
- if(b&&!hmiEdit){const w=h.widgets.find(x=>x.id===b.dataset.w);if(w&&w.type==='toggle'){hmiSet(w,!hmiPressed(w));liveHmi();}}
+ if(t.id==='hmiApply'){try{const j=JSON.parse($('#hmiTxt').value);if(!hmiOk(j))throw 0;snapshot();P.hmi=j;P.hmi.dirty=1;hmiPg=null;hmiSelW=null;save();renderHmi();}catch(x){log([['err','El JSON de la HMI no es válido.']]);}return;}
+ if(!a)return;
+ h.dirty=1;
+ if(a==='pnew'){const n=prompt('Nombre de la nueva página:','Página '+(h.pages.length+1));if(!n)return;snapshot();const id='p'+Date.now().toString(36);h.pages.push({id,name:n.slice(0,24),w:[]});hmiPg=id;hmiSelW=null;save();return renderHmi();}
+ if(a==='pren'){const n=prompt('Nombre de la página:',pg.name);if(!n)return;snapshot();pg.name=n.slice(0,24);save();return renderHmi();}
+ if(a==='pdel'){if(h.pages.length<2||!confirm('¿Eliminar la página «'+pg.name+'» y todos sus elementos?'))return;snapshot();h.pages.splice(h.pages.indexOf(pg),1);hmiPg=h.pages[0].id;hmiSelW=null;save();return renderHmi();}
+ if(a==='pleft'||a==='pright'){const i=h.pages.indexOf(pg),j=i+(a==='pleft'?-1:1);if(j<0||j>=h.pages.length)return;snapshot();[h.pages[i],h.pages[j]]=[h.pages[j],h.pages[i]];save();return renderHmi();}
+ if(a==='add'){const ty=$('#hmiNewT').value,z=HMI_SZ[ty]||[40,8];snapshot();const w={id:hmiId(),t:ty,l:ty==='text'?'Título':ty==='io'?'Entradas y salidas':'Nuevo',a:ty==='text'||ty==='nav'||ty==='alarms'?'':(P.tags[0]||{addr:''}).addr,c:'b',x:Math.min(10,100-z[0]),y:Math.min(10,100-z[1]),w:z[0],h:z[1]};if(ty==='nav')w.go=h.pages[0].id;pg.w.push(w);hmiSelW=w.id;save();hmiRT.rebuild();return renderHmiEd();}
+ if(a==='dup'){const w=hmiSelObj();if(!w)return;snapshot();const c=Object.assign({},w,{id:hmiId(),x:Math.min(w.x+3,100-w.w),y:Math.min(w.y+3,100-w.h)});pg.w.push(c);hmiSelW=c.id;save();hmiRT.rebuild();return renderHmiEd();}
+ if(a==='front'){const w=hmiSelObj();if(!w)return;pg.w.splice(pg.w.indexOf(w),1);pg.w.push(w);save();hmiRT.rebuild();return;}
+ if(a==='del'){const w=hmiSelObj();if(!w)return;snapshot();pg.w.splice(pg.w.indexOf(w),1);hmiSelW=null;save();hmiRT.rebuild();return renderHmiEd();}
+ if(a==='aadd'){snapshot();h.al.push({a:(P.tags[0]||{addr:''}).addr,tx:'Nueva alarma',lv:'y',on:1});HMIST.al={};HMIST.ver++;save();return renderHmiEd();}
+ if(a==='adel'){snapshot();h.al.splice(+t.dataset.i,1);HMIST.al={};HMIST.log=[];HMIST.ver++;save();return renderHmiEd();}
 });
 document.addEventListener('change',e=>{
- const t=e.target;if(!P||t.dataset.hw===undefined)return;
- const w=hmi().widgets[+t.dataset.hw];if(!w)return;
- snapshot();w[t.dataset.f]=t.value;save();renderHmi();
+ const t=e.target;if(!P||!hmiEdit)return;
+ const h=hmi();h.dirty=1;
+ if(t.id==='hmiTitle'){snapshot();h.title=t.value.slice(0,40);save();return renderHmi();}
+ if(t.id==='hmiAr'){snapshot();h.ar=t.value;save();return renderHmi();}
+ if(t.dataset.ha!==undefined){const a=h.al[+t.dataset.ha];if(!a)return;snapshot();const f=t.dataset.f;a[f]=f==='on'?+t.value:t.value;HMIST.al={};HMIST.log=[];HMIST.ver++;save();return;}
+ if(t.dataset.hp!==undefined){
+  const w=hmiSelObj();if(!w)return;snapshot();const f=t.dataset.hp;
+  if(['x','y','w','h'].includes(f)){const v=parseFloat(t.value);if(Number.isFinite(v))w[f]=Math.min(100,Math.max(0,v));}
+  else if(f==='mx'){if(t.value==='')delete w.mx;else w.mx=+t.value;}
+  else w[f]=t.value;
+  if(f==='t'&&['text','nav','alarms'].includes(w.t))w.a='';
+  save();hmiRT.rebuild();return renderHmiEd();
+ }
 });
 /* página HMI que sirve el propio ESP8266 (http://autolab.local) */
-function hmiPublic(){const h=hmi();return {title:h.title||'HMI',w:h.widgets.map(w=>({t:w.type,l:w.label,a:(findTag(w.tag)||{addr:w.tag}).addr,c:HMI_COL[w.color],n:hmiNC(w)?1:0,k:String(w.tag)}))};}
-function hmiPage(){
- return '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HMI</title>'
- +'<style>body{margin:0;font:16px system-ui,sans-serif;background:#1d2733;color:#fff}h1{font-size:16px;margin:0;padding:12px 14px;background:#25303d}#st{float:right;font-size:12px;opacity:.8;font-weight:400}'
- +'main{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:12px}.w{border-radius:10px;padding:18px 8px;text-align:center;background:#3a4654;border:0;color:#fff;font:inherit;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}'
- +'.l{background:#2b3541}.w.on{background:var(--c);box-shadow:0 0 14px var(--c)}</style>'
- +'<h1><span id="st">conectando…</span><span id="t"></span></h1><main id="m"></main>'
- +'<script>var H='+JSON.stringify(hmiPublic()).replace(/</g,'\\u003c')+',ws,S={},m=document.getElementById("m"),st=document.getElementById("st");document.getElementById("t").textContent=H.title;'
- +'function snd(w,v){if(ws&&ws.readyState==1)ws.send(JSON.stringify({t:"in",a:w.a,v:v?(w.n?0:1):-1}))}'
- +'H.w.forEach(function(w,i){var l=w.t=="lamp"||w.t=="value",e=document.createElement(l?"div":"button");e.className="w"+(l?" l":"");e.style.setProperty("--c",w.c);e.textContent=w.l;e.dataset.i=i;m.appendChild(e);'
- +'if(w.t=="push"){e.onpointerdown=function(x){e.setPointerCapture(x.pointerId);snd(w,1);e.classList.add("on")};e.onpointerup=e.onpointercancel=function(){snd(w,0);e.classList.remove("on")}}'
- +'else if(w.t=="toggle"){e.onclick=function(){w.p=!w.p;snd(w,w.p);e.classList.toggle("on",w.p)}}});'
- +'function up(){[].forEach.call(m.children,function(e){var w=H.w[e.dataset.i];if(w.t=="lamp")e.classList.toggle("on",!!S[w.a]);if(w.t=="value"){var q=S[w.a];e.textContent=w.l+": "+(q===undefined?"-":q)}})}'
- +'function conn(){ws=new WebSocket("ws://"+location.hostname+":81");ws.onopen=function(){st.textContent="conectado";ws.send("{\\"t\\":\\"hello\\"}")};ws.onclose=function(){st.textContent="sin conexión";setTimeout(conn,2000)};ws.onmessage=function(e){var j=JSON.parse(e.data);if(j.t=="s"){S=j.m;up()}}}conn();<\/script></html>';
+function hmiPublic(){
+ const h=hmi();
+ return {title:h.title||'HMI',ar:h.ar,col:HMI_COL,io:hmiIO(),tmi:hmiTmi(),al:h.al.map(a=>({a:a.a,tx:a.tx,lv:a.lv,on:a.on?1:0})),
+  pages:h.pages.map(p=>({id:p.id,name:p.name,w:p.w.map(w=>Object.assign({},w,{n:hmiNC(w)?1:0}))}))};
 }
+function hmiPage(){
+ const js='var H='+JSON.stringify(hmiPublic()).replace(/</g,'\\u003c')+';var ws,S={},TM={},P={},st={al:{},log:[],ver:0},stt="conectando…",rt;'
+ +'function snd(w,v){if(ws&&ws.readyState==1)ws.send(JSON.stringify({t:"in",a:w.a,v:v?(w.n?0:1):-1}))}'
+ +'var api={edit:function(){return false},canSetp:false,v:function(a){return S[a]},t:function(n){var i=H.tmi[n];if(!i)return null;var s=TM[n]||{};return {t:s.t||0,cv:s.cv||0,q:!!s.q,pv:i.pv,ctu:!!i.ctu}},'
+ +'pr:function(w){return !!P[w.id]},press:function(w,on){P[w.id]=on;snd(w,on);rt.update()},tog:function(w){P[w.id]=!P[w.id];snd(w,P[w.id]);rt.update()},status:function(){return stt}};'
+ +'rt=HMRT(document.getElementById("r"),H,api,st,{});setInterval(function(){rt.update()},300);'
+ +'function conn(){ws=new WebSocket("ws://"+location.hostname+":81");ws.onopen=function(){stt="● conectado";ws.send("{\\"t\\":\\"hello\\"}")};ws.onclose=function(){stt="sin conexión";rt.update();setTimeout(conn,2000)};'
+ +'ws.onmessage=function(e){var j;try{j=JSON.parse(e.data)}catch(x){return}if(j.t=="s"){S=j.m||{};TM=j.tm||{};HMAL(H,st,function(a){return S[a]});rt.update()}}}conn();';
+ return '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>HMI</title>'
+  +'<style>body{margin:0;background:#0b121a}'+HMI_CSS.replace(/\n/g,'')+'</style><div id="r"></div><script>'+HMAL.toString()+HMRT.toString()+js+'<\/script></html>';
+}
+
+(function(){const st=document.createElement('style');st.textContent=HMI_CSS;document.head.appendChild(st);})();
 
 /* --- conexión con la placa (WebSocket) --- */
 const LINK={ws:null,state:'off',mem:{},tm:{},use:true,cfg:{mode:'direct',host:'autolab.local',room:'',key:''},note:''};
